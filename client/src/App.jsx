@@ -1,30 +1,144 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import MarketplaceLayout from './layouts/MarketPlaceLayout'
+import SellerLayout from './layouts/SellerLayout'
+import PlaceholderPage from './pages/PlaceHolderPage'
+import HomePage from './pages/HomePage'
+import CreateAuctionPage from './pages/CreateAuctionPage'
 function App() {
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex items-center justify-center p-gutter-lg">
-      <div className="max-w-md w-full bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-md">
-        <div className="flex items-center justify-between">
-          <span className="font-headline text-2xl font-semibold tracking-tight text-on-surface">
-            WinBid
-          </span>
-          <span className="bg-success-container text-on-success-container px-2.5 py-0.5 rounded-full text-xs font-semibold">
-            Setup Verified
-          </span>
-        </div>
+    <BrowserRouter>
+      <Routes>
+        {/* Public & Buyer Routes */}
+        <Route element={<MarketplaceLayout />}>
+          <Route path="/" element={<HomePage />} />
+          <Route
+            path="/auctions"
+            element={
+              <PlaceholderPage
+                title="Browse Auctions"
+                description="Searchable and filterable catalog of live, upcoming, and completed WinBid auctions."
+              />
+            }
+          />
+          <Route
+            path="/auctions/:id"
+            element={
+              <PlaceholderPage
+                title="Auction Details"
+                description="Product image gallery, live highest bid, synchronized countdown timer, bid form, and real-time bid history."
+              />
+            }
+          />
+          <Route
+            path="/categories"
+            element={
+              <PlaceholderPage
+                title="Categories Directory"
+                description="Explore WinBid departments across hardware, watches, cameras, footwear, cycling, and vinyl."
+              />
+            }
+          />
+          <Route
+            path="/how-it-works"
+            element={
+              <PlaceholderPage
+                title="How WinBid Works"
+                description="Transparent bidding rules, minimum increments, real-time updates, and auction closing process."
+              />
+            }
+          />
+          <Route
+            path="/login"
+            element={
+              <PlaceholderPage
+                title="Login"
+                description="Sign in to place bids, manage watchlists, or create auctions."
+              />
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <PlaceholderPage
+                title="Create an Account"
+                description="Register as a Buyer or Seller to start participating in real-time WinBid auctions."
+              />
+            }
+          />
+          <Route
+            path="/buyer/dashboard"
+            element={
+              <PlaceholderPage
+                title="Buyer Dashboard"
+                description="Track your active bids, outbid alerts, watched lots, and won auctions."
+                backTo="/seller/overview"
+                backLabel="Go to Seller Dashboard"
+              />
+            }
+          />
+          <Route
+            path="/admin/dashboard"
+            element={
+              <PlaceholderPage
+                title="Admin Dashboard"
+                description="Platform overview metrics, user management, and auction moderation tools."
+              />
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <PlaceholderPage
+                badge="404 Not Found"
+                title="Page not found"
+                description="The route you requested does not exist on WinBid."
+              />
+            }
+          />
+        </Route>
 
-        <p className="text-sm text-on-surface-variant">
-          React, Vite, and Tailwind design tokens are configured and ready.
-        </p>
-
-        <div className="pt-gutter-sm border-t border-outline-variant flex items-center justify-between">
-          <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
-            Sample Bid Format
-          </span>
-          <span className="font-mono text-sm font-medium text-primary tabular-nums">
-            ₹1,38,500
-          </span>
-        </div>
-      </div>
-    </div>
+        {/* Seller Workspace Routes (Horizontal Seller Navbar + Breadcrumb Strip Below) */}
+        <Route element={<SellerLayout />}>
+          <Route
+            path="/seller/overview"
+            element={
+              <PlaceholderPage
+                badge="Seller Workspace"
+                title="Seller Overview"
+                description="Monitor live auctions, total bids, reserve progress, and completed sales."
+                backTo="/seller/create-auction"
+                backLabel="Create Auction"
+              />
+            }
+          />
+          <Route path="/seller/create-auction" element={<CreateAuctionPage />} />
+          <Route
+            path="/seller/auctions"
+            element={
+              <PlaceholderPage
+                badge="Seller Workspace"
+                title="My Auctions"
+                description="View and manage all active, upcoming, completed, and cancelled listings."
+                backTo="/seller/create-auction"
+                backLabel="Create Auction"
+              />
+            }
+          />
+          <Route
+            path="/seller/earnings"
+            element={
+              <PlaceholderPage
+                badge="Seller Workspace"
+                title="Sales & Earnings"
+                description="Track auction winners, final sale prices, and settled payouts."
+                backTo="/seller/overview"
+                backLabel="Back to Seller Overview"
+              />
+            }
+          />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
 

@@ -123,3 +123,44 @@ export const ENDING_SOON_AUCTIONS = [
     endTime: hoursFromNow(1.95),
   },
 ]
+
+
+export const UPCOMING_AUCTIONS = [
+  {
+    id: 8,
+    title: 'Direct-Drive Studio Turntable + Ortofon 2M',
+    description: 'Brushed aluminum plinth, dust cover, calibrated tonearm.',
+    category: 'Audio & Vinyl Records',
+    itemCondition: 'Mint',
+    status: 'upcoming',
+    startingPrice: 42000,
+    currentHighestBid: null,
+    minBidIncrement: 1000,
+    bidCount: 0,
+    endTime: hoursFromNow(72),
+  },
+  {
+    id: 9,
+    title: 'Endurance Carbon Road Bike — Ultegra Di2',
+    description: 'Less than 900 km ridden. Carbon wheelset, hydraulic disc brakes.',
+    category: 'Cycling & Gear',
+    itemCondition: 'Like New',
+    status: 'live',
+    startingPrice: 150000,
+    currentHighestBid: 175000,
+    minBidIncrement: 2500,
+    bidCount: 4,
+    endTime: hoursFromNow(36),
+  },
+]
+
+export const ALL_AUCTIONS = [
+  {
+    ...FEATURED_LOT,
+    description: 'Original stainless steel case, serviced movement, full provenance notes.',
+    minBidIncrement: 2500,
+  },
+  ...FEATURED_AUCTIONS,
+  ...ENDING_SOON_AUCTIONS,
+  ...UPCOMING_AUCTIONS,
+]

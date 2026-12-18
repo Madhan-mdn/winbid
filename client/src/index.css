@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  /* Brand & Accent Colors */
+  --color-primary: #012D1D;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #1B4332;
+  --color-on-primary-container: #D5E7DB;
+
+  --color-secondary: #526259;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #D5E7DB;
+  --color-on-secondary-container: #101E17;
+
+  /* Semantic Status Colors */
+  --color-success: #1B4332;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #E3F5E9;
+  --color-on-success-container: #0E3727;
+
+  --color-warning: #7C4D00;
+  --color-on-warning: #FFFFFF;
+  --color-warning-container: #FEF3C7;
+  --color-on-warning-container: #452A00;
+
+  --color-error: #B4271F;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FFDAD5;
+  --color-on-error-container: #690003;
+
+  /* Neutral Warm Surfaces & Text */
+  --color-surface: #FEF9F1;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #F8F3EB;
+  --color-surface-container: #F2EDE6;
+  --color-surface-container-high: #ECE7E0;
+  --color-on-surface: #1D1B17;
+  --color-on-surface-variant: #414844;
+
+  /* Borders */
+  --color-outline: #717973;
+  --color-outline-variant: #C1C8C2;
+
+  /* Typography */
+  --font-display: "DM Sans", sans-serif;
+  --font-headline: "DM Sans", sans-serif;
+  --font-title: "DM Sans", sans-serif;
+  --font-body: "Hanken Grotesk", sans-serif;
+  --font-label: "Hanken Grotesk", sans-serif;
+  --font-mono: "DM Mono", monospace;
+
+  /* Spacing Gutters */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section-sm: 48px;
+  --spacing-section-lg: 72px;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: middle;
+}

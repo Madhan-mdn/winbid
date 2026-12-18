@@ -1,21 +1,35 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import MarketplaceLayout from './layouts/MarketPlaceLayout'
+import { useDispatch, useSelector } from 'react-redux'
+import { fetchCurrentUser } from './features/authSlice'
+import MarketplaceLayout from './layouts/MarketplaceLayout'
 import SellerLayout from './layouts/SellerLayout'
-import PlaceholderPage from './pages/PlaceHolderPage'
+import ProtectedRoute from './routes/ProtectedRoute'
 import HomePage from './pages/HomePage'
-import CreateAuctionPage from './pages/CreateAuctionPage'
 import BrowseAuctionsPage from './pages/BrowseAuctionsPage'
 import AuctionDetailPage from './pages/AuctionDetailPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
+import CreateAuctionPage from './pages/CreateAuctionPage'
 import BuyerDashboardPage from './pages/BuyerDashboardPage'
 import SellerOverviewPage from './pages/SellerOverviewPage'
 import AdminDashboardPage from './pages/AdminDashboardPage'
+import PlaceholderPage from './pages/PlaceholderPage'
+
 function App() {
+  const dispatch = useDispatch()
+  const token = useSelector((state) => state.auth.token)
+
+  useEffect(() => {
+    if (token) {
+      dispatch(fetchCurrentUser())
+    }
+  }, [dispatch, token])
+
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public & Buyer Routes */}
+        {/* Public & Protected Marketplace Routes */}
         <Route element={<MarketplaceLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/auctions" element={<BrowseAuctionsPage />} />
@@ -40,8 +54,17 @@ function App() {
           />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/buyer/dashboard" element={<BuyerDashboardPage />} />
-          <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+
+          {/* Any Logged-In User */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/buyer/dashboard" element={<BuyerDashboardPage />} />
+          </Route>
+
+          {/* Admin Only */}
+          <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+            <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+          </Route>
+
           <Route
             path="*"
             element={
@@ -54,23 +77,25 @@ function App() {
           />
         </Route>
 
-        {/* Seller Workspace Routes (Horizontal Seller Navbar + Breadcrumb Strip Below) */}
-        <Route element={<SellerLayout />}>
-          <Route path="/seller/overview" element={<SellerOverviewPage />} />
-          <Route path="/seller/create-auction" element={<CreateAuctionPage />} />
-          <Route path="/seller/auctions" element={<SellerOverviewPage />} />
-          <Route
-            path="/seller/earnings"
-            element={
-              <PlaceholderPage
-                badge="Seller Workspace"
-                title="Sales & Earnings"
-                description="Track auction winners, final sale prices, and settled payouts."
-                backTo="/seller/overview"
-                backLabel="Back to Seller Overview"
-              />
-            }
-          />
+        {/* Seller Workspace (Seller & Admin Only) */}
+        <Route element={<ProtectedRoute allowedRoles={['seller', 'admin']} />}>
+          <Route element={<SellerLayout />}>
+            <Route path="/seller/overview" element={<SellerOverviewPage />} />
+            <Route path="/seller/create-auction" element={<CreateAuctionPage />} />
+            <Route path="/seller/auctions" element={<SellerOverviewPage />} />
+            <Route
+              path="/seller/earnings"
+              element={
+                <PlaceholderPage
+                  badge="Seller Workspace"
+                  title="Sales & Earnings"
+                  description="Track auction winners, final sale prices, and settled payouts."
+                  backTo="/seller/overview"
+                  backLabel="Back to Seller Overview"
+                />
+              }
+            />
+          </Route>
         </Route>
       </Routes>
     </BrowserRouter>

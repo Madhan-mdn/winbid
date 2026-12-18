@@ -1,10 +1,15 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useDispatch, useSelector } from 'react-redux'
 import BrandLogo from './BrandLogo'
+import AccountMenu from './AccountMenu'
+import { logout } from '../features/authSlice'
 
 function Navbar() {
   const [searchTerm, setSearchTerm] = useState('')
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const user = useSelector((state) => state.auth.user)
+  const dispatch = useDispatch()
   const navigate = useNavigate()
 
   const handleSearchSubmit = (e) => {
@@ -24,6 +29,12 @@ function Navbar() {
       : 'font-label text-sm font-semibold text-on-surface-variant hover:text-primary transition-colors whitespace-nowrap'
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false)
+
+  const handleMobileLogout = () => {
+    closeMobileMenu()
+    dispatch(logout())
+    navigate('/login')
+  }
 
   return (
     <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant">
@@ -67,18 +78,24 @@ function Navbar() {
             Categories
           </NavLink>
           <div className="h-5 w-px bg-outline-variant" aria-hidden="true" />
-          <Link
-            to="/login"
-            className="font-label text-sm font-semibold text-on-surface hover:text-primary px-2.5 py-2 rounded transition-colors whitespace-nowrap"
-          >
-            Login
-          </Link>
-          <Link
-            to="/register"
-            className="inline-flex items-center justify-center bg-primary text-on-primary px-gutter-md py-2 rounded font-label text-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap"
-          >
-            Register
-          </Link>
+          {user ? (
+            <AccountMenu />
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="font-label text-sm font-semibold text-on-surface hover:text-primary px-2.5 py-2 rounded transition-colors whitespace-nowrap"
+              >
+                Login
+              </Link>
+              <Link
+                to="/register"
+                className="inline-flex items-center justify-center bg-primary text-on-primary px-gutter-md py-2 rounded font-label text-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap"
+              >
+                Register
+              </Link>
+            </>
+          )}
         </nav>
 
         {/* Mobile Menu Toggle */}
@@ -142,34 +159,44 @@ function Navbar() {
             >
               Categories
             </NavLink>
-            <NavLink
-              to="/seller/create-auction"
-              onClick={closeMobileMenu}
-              className={({ isActive }) =>
-                isActive
-                  ? 'px-3 py-2 rounded font-label text-sm font-semibold bg-primary text-on-primary'
-                  : 'px-3 py-2 rounded font-label text-sm font-semibold text-on-surface hover:bg-surface-container'
-              }
-            >
-              Sell on WinBid
-            </NavLink>
+            {user && (
+              <NavLink
+                to={user.role === 'seller' ? '/seller/overview' : '/buyer/dashboard'}
+                onClick={closeMobileMenu}
+                className="px-3 py-2 rounded font-label text-sm font-semibold text-on-surface hover:bg-surface-container"
+              >
+                Dashboard
+              </NavLink>
+            )}
           </nav>
 
-          <div className="pt-2 border-t border-outline-variant grid grid-cols-2 gap-2">
-            <Link
-              to="/login"
-              onClick={closeMobileMenu}
-              className="text-center bg-surface-container-lowest border border-outline-variant text-on-surface py-2 rounded font-label text-sm font-semibold"
-            >
-              Login
-            </Link>
-            <Link
-              to="/register"
-              onClick={closeMobileMenu}
-              className="text-center bg-primary text-on-primary py-2 rounded font-label text-sm font-semibold"
-            >
-              Register
-            </Link>
+          <div className="pt-2 border-t border-outline-variant">
+            {user ? (
+              <button
+                type="button"
+                onClick={handleMobileLogout}
+                className="w-full text-center bg-surface-container-lowest border border-error/40 text-error py-2 rounded font-label text-sm font-semibold cursor-pointer"
+              >
+                Sign Out ({user.fullName})
+              </button>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  to="/login"
+                  onClick={closeMobileMenu}
+                  className="text-center bg-surface-container-lowest border border-outline-variant text-on-surface py-2 rounded font-label text-sm font-semibold"
+                >
+                  Login
+                </Link>
+                <Link
+                  to="/register"
+                  onClick={closeMobileMenu}
+                  className="text-center bg-primary text-on-primary py-2 rounded font-label text-sm font-semibold"
+                >
+                  Register
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       )}

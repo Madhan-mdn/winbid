@@ -1,5 +1,7 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useDispatch, useSelector } from 'react-redux'
+import { clearAuthError, registerUser } from '../features/authSlice'
 
 const ROLE_OPTIONS = [
   {
@@ -25,18 +27,24 @@ function RegisterPage() {
   })
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState({})
-  const [successMsg, setSuccessMsg] = useState('')
+
+  const dispatch = useDispatch()
+  const navigate = useNavigate()
+  const { loading, error: serverError } = useSelector((state) => state.auth)
+
+  useEffect(() => {
+    dispatch(clearAuthError())
+  }, [dispatch])
 
   const handleChange = (e) => {
     const { name, value } = e.target
     setFormData((prev) => ({ ...prev, [name]: value }))
-    setSuccessMsg('')
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: '' }))
-    }
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }))
+    if (serverError) dispatch(clearAuthError())
   }
 
-  const validate = () => {
+  const handleSubmit = async (e) => {
+    e.preventDefault()
     const nextErrors = {}
 
     if (formData.fullName.trim().length < 2) {
@@ -49,22 +57,23 @@ function RegisterPage() {
       nextErrors.password = 'Password must be at least 8 characters.'
     }
 
-    return nextErrors
-  }
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    const nextErrors = validate()
     setErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) return
 
-    if (Object.keys(nextErrors).length > 0) {
-      setSuccessMsg('')
-      return
-    }
-
-    setSuccessMsg(
-      `Registration validated as ${formData.role}! In Phase 5, this will call POST /api/auth/register and hash your password with bcrypt.`
+    const result = await dispatch(
+      registerUser({
+        fullName: formData.fullName.trim(),
+        email: formData.email.trim(),
+        password: formData.password,
+        role: formData.role,
+      })
     )
+
+    if (registerUser.fulfilled.match(result)) {
+      const target =
+        result.payload.user.role === 'seller' ? '/seller/overview' : '/buyer/dashboard'
+      navigate(target, { replace: true })
+    }
   }
 
   const inputClass = (hasError) =>
@@ -89,20 +98,19 @@ function RegisterPage() {
           </p>
         </div>
 
-        {successMsg && (
+        {serverError && (
           <div
-            role="status"
-            className="bg-success-container border border-primary/30 text-on-success-container rounded p-3 text-xs flex items-start gap-2"
+            role="alert"
+            className="bg-error-container border border-error/30 text-on-error-container rounded p-3 text-xs flex items-start gap-2"
           >
             <span className="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">
-              check_circle
+              error
             </span>
-            <span>{successMsg}</span>
+            <span>{serverError}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-gutter-md">
-          {/* Role Selection */}
           <div className="flex flex-col gap-1.5">
             <span className="font-label text-xs font-semibold text-on-surface">
               Account type
@@ -223,9 +231,10 @@ function RegisterPage() {
 
           <button
             type="submit"
-            className="w-full bg-primary text-on-primary py-2.5 rounded font-label text-sm font-semibold hover:bg-primary-container transition-colors cursor-pointer"
+            disabled={loading}
+            className="w-full bg-primary text-on-primary py-2.5 rounded font-label text-sm font-semibold hover:bg-primary-container disabled:opacity-60 transition-colors cursor-pointer disabled:cursor-not-allowed"
           >
-            Create Account
+            {loading ? 'Creating account...' : 'Create Account'}
           </button>
         </form>
 

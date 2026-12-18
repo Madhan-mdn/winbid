@@ -1,13 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useDispatch, useSelector } from 'react-redux'
+import { logout } from '../features/authSlice'
 
-const DEFAULT_USER = {
-  initials: 'AK',
-  fullName: 'Aarav Kulkarni',
-  email: 'aarav.k@example.com',
+function getInitials(fullName = '') {
+  return fullName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('') || 'WB'
 }
 
-function AccountMenu({ user = DEFAULT_USER }) {
+function AccountMenu() {
+  const user = useSelector((state) => state.auth.user)
+  const dispatch = useDispatch()
+  const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef(null)
 
@@ -33,7 +41,17 @@ function AccountMenu({ user = DEFAULT_USER }) {
     }
   }, [])
 
+  if (!user) return null
+
   const closeMenu = () => setIsOpen(false)
+
+  const handleSignOut = () => {
+    closeMenu()
+    dispatch(logout())
+    navigate('/login')
+  }
+
+  const isSellerOrAdmin = user.role === 'seller' || user.role === 'admin'
 
   return (
     <div ref={menuRef} className="relative">
@@ -45,7 +63,7 @@ function AccountMenu({ user = DEFAULT_USER }) {
         className="inline-flex items-center gap-2.5 rounded px-2 py-1.5 hover:bg-surface-container-low transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
       >
         <div className="w-9 h-9 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label text-xs font-semibold shrink-0">
-          {user.initials}
+          {getInitials(user.fullName)}
         </div>
         <span className="hidden xl:block font-label text-sm font-semibold text-on-surface whitespace-nowrap">
           {user.fullName}
@@ -67,9 +85,10 @@ function AccountMenu({ user = DEFAULT_USER }) {
             <p className="font-label text-sm font-semibold text-on-surface truncate">
               {user.fullName}
             </p>
-            <p className="text-xs text-on-surface-variant truncate">
-              {user.email}
-            </p>
+            <p className="text-xs text-on-surface-variant truncate">{user.email}</p>
+            <span className="inline-block mt-1 text-[11px] font-semibold uppercase tracking-wider bg-surface-container-low border border-outline-variant text-on-surface-variant px-2 py-0.5 rounded">
+              {user.role}
+            </span>
           </div>
 
           <div className="py-1">
@@ -85,6 +104,34 @@ function AccountMenu({ user = DEFAULT_USER }) {
               <span>Switch to Buyer View</span>
             </Link>
 
+            {isSellerOrAdmin && (
+              <Link
+                to="/seller/overview"
+                role="menuitem"
+                onClick={closeMenu}
+                className="flex items-center gap-2.5 px-3.5 py-2 text-sm text-on-surface hover:bg-surface-container-low transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">
+                  dashboard
+                </span>
+                <span>Seller Dashboard</span>
+              </Link>
+            )}
+
+            {user.role === 'admin' && (
+              <Link
+                to="/admin/dashboard"
+                role="menuitem"
+                onClick={closeMenu}
+                className="flex items-center gap-2.5 px-3.5 py-2 text-sm text-on-surface hover:bg-surface-container-low transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">
+                  admin_panel_settings
+                </span>
+                <span>Admin Console</span>
+              </Link>
+            )}
+
             <Link
               to="/"
               role="menuitem"
@@ -99,17 +146,17 @@ function AccountMenu({ user = DEFAULT_USER }) {
           </div>
 
           <div className="border-t border-outline-variant pt-1">
-            <Link
-              to="/login"
+            <button
+              type="button"
               role="menuitem"
-              onClick={closeMenu}
-              className="flex items-center gap-2.5 px-3.5 py-2 text-sm text-error hover:bg-error-container/50 transition-colors"
+              onClick={handleSignOut}
+              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-error hover:bg-error-container/50 transition-colors cursor-pointer"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 logout
               </span>
               <span>Sign Out</span>
-            </Link>
+            </button>
           </div>
         </div>
       )}

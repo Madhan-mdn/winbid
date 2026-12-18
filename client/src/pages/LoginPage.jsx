@@ -1,51 +1,61 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useDispatch, useSelector } from 'react-redux'
+import { clearAuthError, loginUser } from '../features/authSlice'
+
+function getDefaultRoute(role) {
+  if (role === 'admin') return '/admin/dashboard'
+  if (role === 'seller') return '/seller/overview'
+  return '/buyer/dashboard'
+}
 
 function LoginPage() {
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-  })
+  const [formData, setFormData] = useState({ email: '', password: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState({})
-  const [successMsg, setSuccessMsg] = useState('')
+
+  const dispatch = useDispatch()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { loading, error: serverError } = useSelector((state) => state.auth)
+
+  useEffect(() => {
+    dispatch(clearAuthError())
+  }, [dispatch])
 
   const handleChange = (e) => {
     const { name, value } = e.target
     setFormData((prev) => ({ ...prev, [name]: value }))
-    setSuccessMsg('')
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: '' }))
-    }
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }))
+    if (serverError) dispatch(clearAuthError())
   }
 
-  const validate = () => {
+  const handleSubmit = async (e) => {
+    e.preventDefault()
     const nextErrors = {}
-    const email = formData.email.trim()
 
-    if (!email || !email.includes('@')) {
+    if (!formData.email.trim() || !formData.email.includes('@')) {
       nextErrors.email = 'Enter a valid email address.'
     }
     if (!formData.password) {
       nextErrors.password = 'Enter your password.'
     }
 
-    return nextErrors
-  }
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    const nextErrors = validate()
     setErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) return
 
-    if (Object.keys(nextErrors).length > 0) {
-      setSuccessMsg('')
-      return
-    }
-
-    setSuccessMsg(
-      'Login form validated! In Phase 5, this will call POST /api/auth/login and store your JWT securely.'
+    const result = await dispatch(
+      loginUser({
+        email: formData.email.trim(),
+        password: formData.password,
+      })
     )
+
+    if (loginUser.fulfilled.match(result)) {
+      const target =
+        location.state?.from || getDefaultRoute(result.payload.user.role)
+      navigate(target, { replace: true })
+    }
   }
 
   const inputClass = (hasError) =>
@@ -70,15 +80,15 @@ function LoginPage() {
           </p>
         </div>
 
-        {successMsg && (
+        {serverError && (
           <div
-            role="status"
-            className="bg-success-container border border-primary/30 text-on-success-container rounded p-3 text-xs flex items-start gap-2"
+            role="alert"
+            className="bg-error-container border border-error/30 text-on-error-container rounded p-3 text-xs flex items-start gap-2"
           >
             <span className="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">
-              check_circle
+              error
             </span>
-            <span>{successMsg}</span>
+            <span>{serverError}</span>
           </div>
         )}
 
@@ -140,9 +150,10 @@ function LoginPage() {
 
           <button
             type="submit"
-            className="w-full bg-primary text-on-primary py-2.5 rounded font-label text-sm font-semibold hover:bg-primary-container transition-colors cursor-pointer"
+            disabled={loading}
+            className="w-full bg-primary text-on-primary py-2.5 rounded font-label text-sm font-semibold hover:bg-primary-container disabled:opacity-60 transition-colors cursor-pointer disabled:cursor-not-allowed"
           >
-            Sign In
+            {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
 

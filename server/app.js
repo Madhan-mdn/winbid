@@ -2,6 +2,7 @@ import express from 'express'
 import cors from 'cors'
 import AppError from './utils/AppError.js'
 import errorHandler from './middleware/errorHandler.js'
+import authRoutes from './routes/authRoutes.js'
 
 const app = express()
 
@@ -22,6 +23,8 @@ app.get('/api/health', (req, res) => {
     timestamp: new Date().toISOString(),
   })
 })
+
+app.use('/api/auth', authRoutes)
 
 // 404 handler forwards to centralized errorHandler
 app.use((req, res, next) => {

@@ -1,9 +1,11 @@
 import express from 'express'
 import cors from 'cors'
+import AppError from './utils/AppError.js'
+import errorHandler from './middleware/errorHandler.js'
 
 const app = express()
 
-// Global middleware: allow frontend origin and parse JSON request bodies
+// Global middleware
 app.use(
   cors({
     origin: process.env.CLIENT_URL || 'http://localhost:5173',
@@ -12,7 +14,7 @@ app.use(
 )
 app.use(express.json())
 
-// Health check endpoint to verify the API is running
+// Health check endpoint
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     success: true,
@@ -21,12 +23,12 @@ app.get('/api/health', (req, res) => {
   })
 })
 
-// Fallback handler for unknown routes (404 Not Found)
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: `Route not found: ${req.method} ${req.originalUrl}`,
-  })
+// 404 handler forwards to centralized errorHandler
+app.use((req, res, next) => {
+  next(new AppError(`Route not found: ${req.method} ${req.originalUrl}`, 404))
 })
+
+// Centralized error-handling middleware (MUST be registered last)
+app.use(errorHandler)
 
 export default app

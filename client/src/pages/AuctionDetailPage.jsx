@@ -7,6 +7,12 @@ import { fetchAuctionById } from '../services/auctionService'
 import { placeBid } from '../services/bidService'
 import { formatINR } from '../utils/formatCurrency'
 import { connectSocket } from '../services/socket'
+import {
+  addToWatchlist,
+  fetchMyWatchlist,
+  removeFromWatchlist,
+} from '../services/dashboardService'
+
 
 function formatBidTime(isoString) {
   if (!isoString) return ''
@@ -40,6 +46,42 @@ function AuctionDetailContent({ initialAuction }) {
   const [submitting, setSubmitting] = useState(false)
   const [bidError, setBidError] = useState('')
   const [bidSuccess, setBidSuccess] = useState('')
+
+  const [isWatched, setIsWatched] = useState(false)
+  const [watchBusy, setWatchBusy] = useState(false)
+
+  useEffect(() => {
+    if (!user) return undefined
+    let isCurrent = true
+    fetchMyWatchlist()
+      .then((items) => {
+        if (isCurrent) {
+          setIsWatched(items.some((entry) => entry.auctionId === auction.id))
+        }
+      })
+      .catch(() => {})
+    return () => {
+      isCurrent = false
+    }
+  }, [user, auction.id])
+
+  const handleToggleWatch = async () => {
+    if (!user || watchBusy) return
+    try {
+      setWatchBusy(true)
+      if (isWatched) {
+        await removeFromWatchlist(auction.id)
+        setIsWatched(false)
+      } else {
+        await addToWatchlist(auction.id)
+        setIsWatched(true)
+      }
+    } catch (err) {
+      setBidError(err.response?.data?.message || 'Unable to update watchlist.')
+    } finally {
+      setWatchBusy(false)
+    }
+  }
 
   const [isExpired, setIsExpired] = useState(
     () => new Date(initialAuction.endTime).getTime() <= Date.now()
@@ -132,7 +174,9 @@ function AuctionDetailContent({ initialAuction }) {
         bidCount: data.auction.bidCount,
       }))
 
-      setBidHistory((prev) => [data.bid, ...prev])
+      setBidHistory((prev) =>
+        prev.some((item) => item.id === data.bid.id) ? prev : [data.bid, ...prev]
+      )
       setBidInput(String(data.auction.currentHighestBid + data.auction.minBidIncrement))
       setBidSuccess(`Bid of ${formatINR(data.bid.amount)} placed successfully!`)
     } catch (error) {
@@ -161,7 +205,7 @@ function AuctionDetailContent({ initialAuction }) {
         {/* Left 7 Columns: Gallery, Description & Bid History */}
         <div className="col-span-12 lg:col-span-7 flex flex-col gap-gutter-lg">
           <section className="flex flex-col gap-gutter-md">
-            <div className="relative aspect-[4/3] bg-surface-container-low border border-outline-variant rounded-md flex items-center justify-center overflow-hidden">
+            <div className="relative aspect-4/3 bg-surface-container-low border border-outline-variant rounded-md flex items-center justify-center overflow-hidden">
               {activeImage ? (
                 <img
                   src={activeImage}
@@ -188,7 +232,7 @@ function AuctionDetailContent({ initialAuction }) {
                     key={img.id || index}
                     type="button"
                     onClick={() => setActiveImageIndex(index)}
-                    className={`aspect-[4/3] rounded border overflow-hidden cursor-pointer transition-colors ${
+                    className={`aspect-4/3 rounded border overflow-hidden cursor-pointer transition-colors ${
                       activeImageIndex === index
                         ? 'border-primary ring-1 ring-primary'
                         : 'border-outline-variant hover:border-outline'
@@ -290,14 +334,35 @@ function AuctionDetailContent({ initialAuction }) {
         {/* Right 5 Columns: Sticky Bidding Panel */}
         <aside className="col-span-12 lg:col-span-5 lg:sticky lg:top-28">
           <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
-            <div>
-              <span className="font-label text-xs font-semibold text-primary uppercase tracking-wider">
-                Lot #{auction.id} · {auction.category}
-              </span>
-              <h1 className="font-headline text-2xl font-semibold tracking-tight text-on-surface mt-1">
-                {auction.title}
-              </h1>
-            </div>
+              <div className="flex items-start justify-between gap-gutter-sm">
+                <div>
+                  <span className="font-label text-xs font-semibold text-primary uppercase tracking-wider">
+                    Lot #{auction.id} · {auction.category}
+                  </span>
+                  <h1 className="font-headline text-2xl font-semibold tracking-tight text-on-surface mt-1">
+                    {auction.title}
+                  </h1>
+                </div>
+
+                {user && (
+                  <button
+                    type="button"
+                    disabled={watchBusy}
+                    onClick={handleToggleWatch}
+                    aria-pressed={isWatched}
+                    className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-2 rounded border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+                      isWatched
+                        ? 'bg-secondary-container border-primary text-primary'
+                        : 'bg-surface-container-lowest border-outline-variant text-on-surface-variant hover:border-outline'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      {isWatched ? 'bookmark_added' : 'bookmark_add'}
+                    </span>
+                    <span>{isWatched ? 'Saved' : 'Watch'}</span>
+                  </button>
+                )}
+              </div>
 
             <div className="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex items-end justify-between gap-gutter-md">
               <div>

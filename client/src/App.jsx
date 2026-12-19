@@ -15,6 +15,7 @@ import BuyerDashboardPage from './pages/BuyerDashboardPage'
 import SellerOverviewPage from './pages/SellerOverviewPage'
 import AdminDashboardPage from './pages/AdminDashboardPage'
 import PlaceholderPage from './pages/PlaceholderPage'
+import LiveNotificationToast from './components/LiveNotificationToast'
 
 function App() {
   const dispatch = useDispatch()
@@ -98,6 +99,7 @@ function App() {
           </Route>
         </Route>
       </Routes>
+      <LiveNotificationToast />
     </BrowserRouter>
   )
 }

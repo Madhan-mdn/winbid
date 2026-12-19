@@ -1,6 +1,10 @@
 import { Auction, AuctionImage, Bid, User } from '../models/index.js'
 import { placeBidService } from '../services/bidService.js'
 import AppError from '../utils/AppError.js'
+import {
+  emitAuctionBidUpdate,
+  emitUserNotification,
+} from '../sockets/socket.js'
 
 export async function placeBid(req, res) {
   const { auctionId, amount } = req.body || {}
@@ -15,6 +19,26 @@ export async function placeBid(req, res) {
     bidderId: req.user.id,
     amount,
   })
+
+  // Emit real-time updates ONLY after the MySQL transaction has committed
+    emitAuctionBidUpdate(result.auction.id, {
+        auction: result.auction,
+        bid: result.bid,
+        })
+
+    if (result.outbidNotification) {
+        emitUserNotification(
+            result.outbidNotification.userId,
+            result.outbidNotification
+        )
+        }
+
+    if (result.sellerNotification) {
+        emitUserNotification(
+            result.sellerNotification.userId,
+            result.sellerNotification
+        )
+        }
 
   res.status(201).json({
     success: true,

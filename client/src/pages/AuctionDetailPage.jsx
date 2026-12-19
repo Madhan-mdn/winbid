@@ -6,6 +6,7 @@ import CountdownTimer from '../components/CountdownTimer'
 import { fetchAuctionById } from '../services/auctionService'
 import { placeBid } from '../services/bidService'
 import { formatINR } from '../utils/formatCurrency'
+import { connectSocket } from '../services/socket'
 
 function formatBidTime(isoString) {
   if (!isoString) return ''
@@ -19,6 +20,7 @@ function formatBidTime(isoString) {
 
 function AuctionDetailContent({ initialAuction }) {
   const user = useSelector((state) => state.auth.user)
+  const token = useSelector((state) => state.auth.token)
   const [auction, setAuction] = useState(initialAuction)
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [bidHistory, setBidHistory] = useState(() =>
@@ -52,6 +54,47 @@ function AuctionDetailContent({ initialAuction }) {
     }, 1000)
     return () => clearInterval(timerId)
   }, [auction.endTime, isExpired])
+
+  useEffect(() => {
+    const socket = connectSocket(token)
+
+    const handleNewBid = ({ auction: updatedAuction, bid }) => {
+      setAuction((prev) => ({
+        ...prev,
+        status: updatedAuction.status,
+        currentHighestBid: updatedAuction.currentHighestBid,
+        bidCount: updatedAuction.bidCount,
+      }))
+
+      setBidHistory((prev) => {
+        if (prev.some((item) => item.id === bid.id)) return prev
+        return [bid, ...prev]
+      })
+
+      setBidInput(
+        String(updatedAuction.currentHighestBid + updatedAuction.minBidIncrement)
+      )
+    }
+
+    const handleAuctionEnded = (payload) => {
+      setAuction((prev) => ({
+        ...prev,
+        status: 'completed',
+        winner: payload.winner,
+      }))
+      setIsExpired(true)
+    }
+
+    socket.emit('join:auction', auction.id)
+    socket.on('bid:new', handleNewBid)
+    socket.on('auction:ended', handleAuctionEnded)
+
+    return () => {
+      socket.emit('leave:auction', auction.id)
+      socket.off('bid:new', handleNewBid)
+      socket.off('auction:ended', handleAuctionEnded)
+    }
+  }, [auction.id, token])
 
   const images = Array.isArray(auction.images) ? auction.images : []
   const activeImage = images[activeImageIndex]?.imageUrl || null

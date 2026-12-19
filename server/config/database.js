@@ -8,6 +8,10 @@ const sequelize = new Sequelize(
     host: process.env.DB_HOST || 'localhost',
     port: Number(process.env.DB_PORT) || 3306,
     dialect: 'mysql',
+    dialectOptions:
+      process.env.NODE_ENV === 'production'
+        ? { ssl: { rejectUnauthorized: true } }
+        : { allowPublicKeyRetrieval: true },
     timezone: '+00:00',
     logging: false, // Change to console.log anytime you want to inspect raw SQL queries
     pool: {

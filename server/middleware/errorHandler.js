@@ -27,6 +27,18 @@ function errorHandler(err, req, res, next) {
     message = 'Invalid JSON payload.'
   }
 
+    // Handle Multer upload limit errors (file too large, too many files)
+  if (err.name === 'MulterError') {
+    statusCode = 400
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      message = 'Each image must be 5 MB or smaller.'
+    } else if (err.code === 'LIMIT_FILE_COUNT') {
+      message = 'You can upload up to 5 images per auction.'
+    } else {
+      message = err.message
+    }
+  }
+
   if (process.env.NODE_ENV === 'development' && statusCode >= 500) {
     console.error('[Server Error]', err)
   }

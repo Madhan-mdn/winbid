@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import AuctionCard from '../components/AuctionCard'
+import { createAuction } from '../services/auctionService'
 import { formatINR } from '../utils/formatCurrency'
 import { CATEGORIES } from '../utils/sampleAuctions'
 
@@ -39,6 +40,9 @@ function CreateAuctionPage() {
   const [uploadError, setUploadError] = useState('')
   const [errors, setErrors] = useState({})
   const [showSuccess, setShowSuccess] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const navigate = useNavigate()
   const imagesRef = useRef(images)
 
   useEffect(() => {
@@ -152,19 +156,44 @@ function CreateAuctionPage() {
     return nextErrors
   }
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    const nextErrors = validate()
-    setErrors(nextErrors)
+  const handleSubmit = async (e) => {
+  e.preventDefault()
+  setSubmitError('')
+  const nextErrors = validate()
+  setErrors(nextErrors)
 
-    if (Object.keys(nextErrors).length > 0) {
-      setShowSuccess(false)
-      return
-    }
-
-    setShowSuccess(true)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  if (Object.keys(nextErrors).length > 0) {
+    setShowSuccess(false)
+    return
   }
+
+  const payload = new FormData()
+  payload.append('title', formData.title.trim())
+  payload.append('description', formData.description.trim())
+  payload.append('category', formData.category)
+  payload.append('itemCondition', formData.itemCondition)
+  payload.append('startingPrice', formData.startingPrice)
+  payload.append('minBidIncrement', formData.minBidIncrement)
+  payload.append('startTime', new Date(formData.startTime).toISOString())
+  payload.append('endTime', new Date(formData.endTime).toISOString())
+  images.forEach((img) => {
+    payload.append('images', img.file)
+  })
+
+  try {
+    setSubmitting(true)
+    const created = await createAuction(payload)
+    setShowSuccess(true)
+    navigate(`/auctions/${created.id}`)
+  } catch (error) {
+    setSubmitError(
+      error.response?.data?.message || 'Failed to publish auction. Please try again.'
+    )
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  } finally {
+    setSubmitting(false)
+  }
+}
 
   const inputClass = (hasError) =>
     `w-full bg-surface-container-lowest border rounded px-3 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 transition-colors ${
@@ -246,6 +275,18 @@ function CreateAuctionPage() {
               Some required auction details are missing or invalid.
             </p>
           </div>
+        </div>
+      )}
+
+      {submitError && (
+        <div
+          role="alert"
+          className="mb-gutter-lg bg-error-container border border-error/30 text-on-error-container rounded-md p-gutter-md flex items-start gap-3"
+        >
+          <span className="material-symbols-outlined text-error text-[22px] mt-0.5" aria-hidden="true">
+            error
+          </span>
+          <p className="text-xs">{submitError}</p>
         </div>
       )}
 
@@ -574,12 +615,13 @@ function CreateAuctionPage() {
             </Link>
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-2 bg-primary text-on-primary px-gutter-xl py-2.5 rounded font-label text-sm font-semibold hover:bg-primary-container transition-colors cursor-pointer"
+              disabled={submitting}
+              className="inline-flex items-center justify-center gap-2 bg-primary text-on-primary px-gutter-xl py-2.5 rounded font-label text-sm font-semibold hover:bg-primary-container disabled:opacity-60 transition-colors cursor-pointer disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 publish
               </span>
-              <span>Submit Auction</span>
+              <span>{submitting ? 'Publishing...' : 'Submit Auction'}</span>
             </button>
           </div>
         </div>

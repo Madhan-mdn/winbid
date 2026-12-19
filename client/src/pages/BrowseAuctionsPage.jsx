@@ -1,22 +1,60 @@
-import { useMemo } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import AuctionCard from '../components/AuctionCard'
-import { ALL_AUCTIONS, CATEGORIES } from '../utils/sampleAuctions'
+import { fetchAuctions } from '../services/auctionService'
+import { CATEGORIES } from '../utils/sampleAuctions'
 
 const STATUS_FILTERS = [
   { value: 'all', label: 'All' },
-  { value: 'live', label: 'Live' },
-  { value: 'ending_soon', label: 'Ending Soon' },
+  { value: 'active', label: 'Live' },
   { value: 'upcoming', label: 'Upcoming' },
+  { value: 'completed', label: 'Ended' },
 ]
 
 function BrowseAuctionsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const [auctions, setAuctions] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   const query = searchParams.get('q') || ''
   const selectedCategory = searchParams.get('category') || 'all'
   const selectedStatus = searchParams.get('status') || 'all'
   const sortBy = searchParams.get('sort') || 'ending_soon'
+
+  useEffect(() => {
+    let isCurrent = true
+
+    async function loadAuctions() {
+      try {
+        setLoading(true)
+        setError('')
+        const result = await fetchAuctions({
+          q: query.trim() || undefined,
+          category: selectedCategory !== 'all' ? selectedCategory : undefined,
+          status: selectedStatus !== 'all' ? selectedStatus : undefined,
+          sort: sortBy,
+          limit: 24,
+        })
+        if (isCurrent) {
+          setAuctions(result.auctions)
+        }
+      } catch (err) {
+        if (isCurrent) {
+          setError(err.response?.data?.message || 'Unable to load auctions.')
+        }
+      } finally {
+        if (isCurrent) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadAuctions()
+    return () => {
+      isCurrent = false
+    }
+  }, [query, selectedCategory, selectedStatus, sortBy])
 
   const updateParam = (key, value, defaultValue = 'all') => {
     const next = new URLSearchParams(searchParams)
@@ -28,51 +66,13 @@ function BrowseAuctionsPage() {
     setSearchParams(next)
   }
 
-  const resetFilters = () => {
-    setSearchParams({})
-  }
-
-  const filteredAuctions = useMemo(() => {
-    const q = query.trim().toLowerCase()
-
-    const list = ALL_AUCTIONS.filter((item) => {
-      if (selectedCategory !== 'all' && item.category !== selectedCategory) {
-        return false
-      }
-      if (selectedStatus !== 'all' && item.status !== selectedStatus) {
-        return false
-      }
-      if (q) {
-        const haystack = `${item.title} ${item.description || ''} ${item.category}`.toLowerCase()
-        if (!haystack.includes(q)) return false
-      }
-      return true
-    })
-
-    return [...list].sort((a, b) => {
-      const priceA = a.currentHighestBid ?? a.startingPrice
-      const priceB = b.currentHighestBid ?? b.startingPrice
-
-      switch (sortBy) {
-        case 'price_low':
-          return priceA - priceB
-        case 'price_high':
-          return priceB - priceA
-        case 'most_bids':
-          return (b.bidCount || 0) - (a.bidCount || 0)
-        case 'ending_soon':
-        default:
-          return new Date(a.endTime).getTime() - new Date(b.endTime).getTime()
-      }
-    })
-  }, [query, selectedCategory, selectedStatus, sortBy])
+  const resetFilters = () => setSearchParams({})
 
   const hasActiveFilters =
     Boolean(query.trim()) || selectedCategory !== 'all' || selectedStatus !== 'all'
 
   return (
     <div className="max-w-7xl mx-auto px-gutter-md lg:px-gutter-lg py-gutter-xl flex flex-col gap-gutter-xl">
-      {/* Page Header */}
       <div className="border-b border-outline-variant pb-gutter-lg flex flex-wrap items-end justify-between gap-gutter-md">
         <div>
           <span className="block font-label text-xs font-semibold text-primary uppercase tracking-wider mb-1">
@@ -82,9 +82,11 @@ function BrowseAuctionsPage() {
             Browse Auctions
           </h1>
           <p className="text-sm text-on-surface-variant mt-1">
-            Showing {filteredAuctions.length}{' '}
-            {filteredAuctions.length === 1 ? 'auction' : 'auctions'}
-            {query.trim() ? ` matching "${query.trim()}"` : ''}
+            {loading
+              ? 'Loading auctions...'
+              : `Showing ${auctions.length} ${auctions.length === 1 ? 'auction' : 'auctions'}${
+                  query.trim() ? ` matching "${query.trim()}"` : ''
+                }`}
           </p>
         </div>
 
@@ -102,7 +104,6 @@ function BrowseAuctionsPage() {
       {/* Filter & Sort Controls */}
       <div className="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-md">
-          {/* Keyword Filter */}
           <div className="md:col-span-5 relative flex items-center bg-surface-container-lowest border border-outline-variant rounded focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
             <span
               className="material-symbols-outlined text-on-surface-variant text-[20px] pl-3 pointer-events-none"
@@ -120,7 +121,6 @@ function BrowseAuctionsPage() {
             />
           </div>
 
-          {/* Category Dropdown */}
           <select
             value={selectedCategory}
             onChange={(e) => updateParam('category', e.target.value)}
@@ -135,7 +135,6 @@ function BrowseAuctionsPage() {
             ))}
           </select>
 
-          {/* Sort Dropdown */}
           <select
             value={sortBy}
             onChange={(e) => updateParam('sort', e.target.value, 'ending_soon')}
@@ -143,13 +142,13 @@ function BrowseAuctionsPage() {
             className="md:col-span-3 bg-surface-container-lowest border border-outline-variant rounded px-3 py-2 text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
           >
             <option value="ending_soon">Sort: Ending Soon</option>
+            <option value="newest">Sort: Newest</option>
             <option value="price_low">Sort: Price Low → High</option>
             <option value="price_high">Sort: Price High → Low</option>
             <option value="most_bids">Sort: Most Bids</option>
           </select>
         </div>
 
-        {/* Status Chips */}
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by status">
           {STATUS_FILTERS.map((filter) => {
             const active = selectedStatus === filter.value
@@ -171,11 +170,26 @@ function BrowseAuctionsPage() {
         </div>
       </div>
 
-      {/* Results Grid or Empty State */}
-      {filteredAuctions.length > 0 ? (
+      {error && (
+        <div
+          role="alert"
+          className="bg-error-container border border-error/30 text-on-error-container rounded-md p-gutter-md text-xs"
+        >
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="py-section-sm text-center font-mono text-xs text-on-surface-variant">
+          Fetching live auctions from WinBid API...
+        </div>
+      ) : auctions.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-          {filteredAuctions.map((auction) => (
-            <AuctionCard key={auction.id} auction={auction} />
+          {auctions.map((auction) => (
+            <AuctionCard
+              key={auction.id}
+              auction={{ ...auction, status: auction.displayStatus }}
+            />
           ))}
         </div>
       ) : (
@@ -190,15 +204,17 @@ function BrowseAuctionsPage() {
             No matching auctions found
           </h2>
           <p className="text-xs text-on-surface-variant max-w-md">
-            Try clearing your search term or switching back to all categories and statuses.
+            Try clearing your filters or create a new listing as a seller.
           </p>
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="bg-primary text-on-primary px-gutter-md py-2 rounded font-label text-xs font-semibold hover:bg-primary-container transition-colors cursor-pointer"
-          >
-            Reset Filters
-          </button>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="bg-primary text-on-primary px-gutter-md py-2 rounded font-label text-xs font-semibold hover:bg-primary-container transition-colors cursor-pointer"
+            >
+              Reset Filters
+            </button>
+          )}
         </div>
       )}
     </div>

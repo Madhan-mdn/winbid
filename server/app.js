@@ -5,6 +5,9 @@ import errorHandler from './middleware/errorHandler.js'
 import authRoutes from './routes/authRoutes.js'
 import auctionRoutes from './routes/auctionRoutes.js'
 import bidRoutes from './routes/bidRoutes.js'
+import watchlistRoutes from './routes/watchlistRoutes.js'
+import notificationRoutes from './routes/notificationRoutes.js'
+import adminRoutes from './routes/adminRoutes.js'
 
 const app = express()
 
@@ -29,6 +32,9 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes)
 app.use('/api/auctions', auctionRoutes)
 app.use('/api/bids', bidRoutes)
+app.use('/api/watchlists', watchlistRoutes)
+app.use('/api/notifications', notificationRoutes)
+app.use('/api/admin', adminRoutes)
 
 // 404 handler forwards to centralized errorHandler
 app.use((req, res, next) => {

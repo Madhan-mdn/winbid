@@ -1,77 +1,68 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useSelector } from 'react-redux'
 import StatCard from '../components/StatCard'
 import StatusBadge from '../components/StatusBadge'
+import { fetchAuctions } from '../services/auctionService'
 import { formatINR } from '../utils/formatCurrency'
-
-const SELLER_LISTINGS = [
-  {
-    id: 2,
-    title: 'Apple MacBook Pro 14" M3 Pro (18GB / 512GB)',
-    category: 'Computing & Hardware',
-    status: 'live',
-    currentBid: 138500,
-    bidCount: 14,
-    timeLabel: '04h 18m left',
-  },
-  {
-    id: 3,
-    title: 'Sony Alpha A7 IV Body + 35mm f/1.4 GM',
-    category: 'Cameras & Optics',
-    status: 'live',
-    currentBid: 214000,
-    bidCount: 19,
-    timeLabel: '08h 00m left',
-  },
-  {
-    id: 8,
-    title: 'Direct-Drive Studio Turntable + Ortofon 2M',
-    category: 'Audio & Vinyl Records',
-    status: 'upcoming',
-    currentBid: 42000,
-    bidCount: 0,
-    timeLabel: 'Starts in 3d',
-  },
-  {
-    id: 4,
-    title: '1972 Manual-Wind Dress Watch (36mm)',
-    category: 'Watches & Horology',
-    status: 'completed',
-    currentBid: 94000,
-    bidCount: 16,
-    timeLabel: 'Winner: Rohan M.',
-  },
-]
 
 const STATUS_TABS = [
   { value: 'all', label: 'All' },
-  { value: 'live', label: 'Live' },
+  { value: 'active', label: 'Live' },
   { value: 'upcoming', label: 'Upcoming' },
   { value: 'completed', label: 'Completed' },
 ]
 
 function SellerOverviewPage() {
+  const user = useSelector((state) => state.auth.user)
+  const [listings, setListings] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
 
+  useEffect(() => {
+    let isCurrent = true
+
+    async function load() {
+      if (!user?.id) return
+      try {
+        setLoading(true)
+        setError('')
+        const { auctions } = await fetchAuctions({ sellerId: user.id, limit: 50 })
+        if (isCurrent) setListings(auctions)
+      } catch (err) {
+        if (isCurrent) {
+          setError(err.response?.data?.message || 'Unable to load your listings.')
+        }
+      } finally {
+        if (isCurrent) setLoading(false)
+      }
+    }
+
+    load()
+    return () => {
+      isCurrent = false
+    }
+  }, [user])
+
   const filteredListings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return SELLER_LISTINGS.filter((item) => {
+    return listings.filter((item) => {
       if (statusFilter !== 'all' && item.status !== statusFilter) return false
       if (q && !item.title.toLowerCase().includes(q)) return false
       return true
     })
-  }, [statusFilter, searchQuery])
+  }, [listings, statusFilter, searchQuery])
 
-  const liveCount = SELLER_LISTINGS.filter((l) => l.status === 'live').length
-  const totalBids = SELLER_LISTINGS.reduce((sum, l) => sum + l.bidCount, 0)
-  const completedSales = SELLER_LISTINGS
-    .filter((l) => l.status === 'completed')
-    .reduce((sum, l) => sum + l.currentBid, 0)
+  const liveCount = listings.filter((l) => l.status === 'active').length
+  const totalBids = listings.reduce((sum, l) => sum + l.bidCount, 0)
+  const completedSales = listings
+    .filter((l) => l.status === 'completed' && l.currentHighestBid !== null)
+    .reduce((sum, l) => sum + l.currentHighestBid, 0)
 
   return (
     <div className="flex flex-col gap-gutter-xl">
-      {/* Heading */}
       <div className="flex flex-wrap items-end justify-between gap-gutter-md">
         <div>
           <h1 className="font-headline text-3xl lg:text-[40px] lg:leading-[46px] font-semibold tracking-tight text-on-surface">
@@ -93,19 +84,23 @@ function SellerOverviewPage() {
         </Link>
       </div>
 
-      {/* KPI Cards */}
+      {error && (
+        <div role="alert" className="bg-error-container border border-error/30 text-on-error-container rounded-md p-gutter-md text-xs">
+          {error}
+        </div>
+      )}
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
         <StatCard label="Live Auctions" value={liveCount} tone="primary" hint="Open for bids" />
-        <StatCard label="Total Bids" value={totalBids} hint={`Across ${SELLER_LISTINGS.length} listings`} />
+        <StatCard label="Total Bids" value={totalBids} hint={`Across ${listings.length} listings`} />
         <StatCard label="Completed Sales" value={formatINR(completedSales)} hint="Winning bid total" />
         <StatCard
           label="Upcoming"
-          value={SELLER_LISTINGS.filter((l) => l.status === 'upcoming').length}
+          value={listings.filter((l) => l.status === 'upcoming').length}
           hint="Scheduled to open"
         />
       </div>
 
-      {/* Filter & Search Bar */}
       <div className="flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter listings by status">
           {STATUS_TABS.map((tab) => {
@@ -145,51 +140,56 @@ function SellerOverviewPage() {
         </div>
       </div>
 
-      {/* Listings Table */}
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-md overflow-x-auto">
-        <table className="w-full text-left border-collapse min-w-[640px]">
-          <thead>
-            <tr className="bg-surface-container-low border-b border-outline-variant">
-              <th className="py-3 px-gutter-md font-label text-xs font-semibold text-on-surface-variant">Listing</th>
-              <th className="py-3 px-gutter-md font-label text-xs font-semibold text-on-surface-variant">Status</th>
-              <th className="py-3 px-gutter-md font-label text-xs font-semibold text-on-surface-variant">Current / Start</th>
-              <th className="py-3 px-gutter-md font-label text-xs font-semibold text-on-surface-variant">Bids</th>
-              <th className="py-3 px-gutter-md font-label text-xs font-semibold text-on-surface-variant">Schedule / Result</th>
-              <th className="py-3 px-gutter-md font-label text-xs font-semibold text-on-surface-variant text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-outline-variant">
-            {filteredListings.map((item) => (
-              <tr key={item.id} className="hover:bg-surface-container-low/50 transition-colors">
-                <td className="py-3.5 px-gutter-md">
-                  <p className="font-title text-sm font-semibold text-on-surface">{item.title}</p>
-                  <p className="text-xs text-on-surface-variant">{item.category}</p>
-                </td>
-                <td className="py-3.5 px-gutter-md">
-                  <StatusBadge status={item.status} />
-                </td>
-                <td className="py-3.5 px-gutter-md font-mono text-xs font-medium text-on-surface tabular-nums">
-                  {formatINR(item.currentBid)}
-                </td>
-                <td className="py-3.5 px-gutter-md font-mono text-xs text-on-surface-variant tabular-nums">
-                  {item.bidCount}
-                </td>
-                <td className="py-3.5 px-gutter-md text-xs text-on-surface-variant">
-                  {item.timeLabel}
-                </td>
-                <td className="py-3.5 px-gutter-md text-right">
-                  <Link
-                    to={`/auctions/${item.id}`}
-                    className="inline-flex items-center justify-center bg-surface-container-lowest border border-outline-variant text-on-surface px-3 py-1.5 rounded font-label text-xs font-semibold hover:border-primary hover:text-primary transition-colors"
-                  >
-                    View Lot
-                  </Link>
-                </td>
+      {loading ? (
+        <div className="py-section-sm text-center font-mono text-xs text-on-surface-variant">
+          Loading your listings...
+        </div>
+      ) : filteredListings.length > 0 ? (
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-md overflow-x-auto">
+          <table className="w-full text-left border-collapse min-w-[640px]">
+            <thead>
+              <tr className="bg-surface-container-low border-b border-outline-variant">
+                <th className="py-3 px-gutter-md font-label text-xs font-semibold text-on-surface-variant">Listing</th>
+                <th className="py-3 px-gutter-md font-label text-xs font-semibold text-on-surface-variant">Status</th>
+                <th className="py-3 px-gutter-md font-label text-xs font-semibold text-on-surface-variant">Current / Start</th>
+                <th className="py-3 px-gutter-md font-label text-xs font-semibold text-on-surface-variant">Bids</th>
+                <th className="py-3 px-gutter-md font-label text-xs font-semibold text-on-surface-variant text-right">Action</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="divide-y divide-outline-variant">
+              {filteredListings.map((item) => (
+                <tr key={item.id} className="hover:bg-surface-container-low/50 transition-colors">
+                  <td className="py-3.5 px-gutter-md">
+                    <p className="font-title text-sm font-semibold text-on-surface">{item.title}</p>
+                    <p className="text-xs text-on-surface-variant">{item.category}</p>
+                  </td>
+                  <td className="py-3.5 px-gutter-md">
+                    <StatusBadge status={item.displayStatus || item.status} />
+                  </td>
+                  <td className="py-3.5 px-gutter-md font-mono text-xs font-medium text-on-surface tabular-nums">
+                    {formatINR(item.currentHighestBid ?? item.startingPrice)}
+                  </td>
+                  <td className="py-3.5 px-gutter-md font-mono text-xs text-on-surface-variant tabular-nums">
+                    {item.bidCount}
+                  </td>
+                  <td className="py-3.5 px-gutter-md text-right">
+                    <Link
+                      to={`/auctions/${item.id}`}
+                      className="inline-flex items-center justify-center bg-surface-container-lowest border border-outline-variant text-on-surface px-3 py-1.5 rounded font-label text-xs font-semibold hover:border-primary hover:text-primary transition-colors"
+                    >
+                      View Lot
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="bg-surface-container-low border border-outline-variant rounded-md p-gutter-xl text-center text-xs text-on-surface-variant">
+          No listings found. Create your first auction to get started!
+        </div>
+      )}
     </div>
   )
 }

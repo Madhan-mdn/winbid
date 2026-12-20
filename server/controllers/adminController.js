@@ -1,4 +1,5 @@
-import { Auction, User } from '../models/index.js'
+import { Auction, Notification, User } from '../models/index.js'
+import { emitAuctionEnded, emitUserNotification } from '../sockets/socket.js'
 import AppError from '../utils/AppError.js'
 
 export async function getAdminStats(req, res) {
@@ -68,6 +69,11 @@ export async function getAllAuctionsAdmin(req, res) {
         as: 'seller',
         attributes: ['id', 'fullName', 'email'],
       },
+      {
+        model: User,
+        as: 'winner',
+        attributes: ['id', 'fullName', 'email'],
+      },
     ],
   })
 
@@ -100,12 +106,36 @@ export async function removeAuctionAdmin(req, res) {
     throw new AppError('Auction not found.', 404)
   }
 
+  if (auction.status === 'completed') {
+    throw new AppError('Completed auctions cannot be cancelled.', 400)
+  }
+
+  if (auction.status === 'cancelled') {
+    throw new AppError('This auction is already cancelled.', 400)
+  }
+
+  const previousStatus = auction.status
   auction.status = 'cancelled'
   await auction.save()
+
+  const sellerNotification = await Notification.create({
+    userId: auction.sellerId,
+    auctionId: auction.id,
+    type: 'system',
+    message: `Your auction "${auction.title}" was cancelled by an administrator.`,
+  })
+
+  emitAuctionEnded(auction.id, {
+    auctionId: auction.id,
+    status: 'cancelled',
+    winner: null,
+    finalBid: null,
+  })
+  emitUserNotification(auction.sellerId, sellerNotification)
 
   res.status(200).json({
     success: true,
     message: 'Auction listing cancelled by admin.',
-    data: { auction },
+    data: { auction, previousStatus },
   })
 }

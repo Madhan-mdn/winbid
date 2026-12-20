@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import PageHeaderBanner from '../components/PageHeaderBanner'
 import StatCard from '../components/StatCard'
 import StatusBadge from '../components/StatusBadge'
+import { StaggerContainer, StaggerItem } from '../components/motion/MotionPrimitives'
 import {
   cancelAdminAuction,
   fetchAdminAuctions,
@@ -65,34 +67,33 @@ function AdminDashboardPage() {
   }
 
   const handleCancelAuction = async (auctionId) => {
+    const target = auctions.find((a) => a.id === auctionId)
     try {
       setError('')
       const updated = await cancelAdminAuction(auctionId)
       setAuctions((prev) =>
         prev.map((a) => (a.id === updated.id ? { ...a, status: updated.status } : a))
       )
-      setStats((prev) => ({
-        ...prev,
-        activeAuctions: Math.max(0, prev.activeAuctions - 1),
-      }))
+      if (target?.status === 'active') {
+        setStats((prev) => ({
+          ...prev,
+          activeAuctions: Math.max(0, prev.activeAuctions - 1),
+        }))
+      }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to cancel auction.')
     }
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-gutter-md lg:px-gutter-lg py-gutter-xl flex flex-col gap-gutter-xl">
-      <div>
-        <span className="block font-label text-xs font-semibold text-primary uppercase tracking-wider mb-1">
-          Platform Administration
-        </span>
-        <h1 className="font-headline text-3xl lg:text-[40px] lg:leading-[46px] font-semibold tracking-tight text-on-surface">
-          Admin Dashboard
-        </h1>
-        <p className="text-sm text-on-surface-variant mt-1">
-          Monitor platform activity, manage user access, and moderate auction listings.
-        </p>
-      </div>
+    <div>
+      <PageHeaderBanner
+        eyebrow="Platform Administration"
+        title="Admin Dashboard"
+        description="Monitor platform activity, manage user access, and moderate auction listings."
+      />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
 
       {error && (
         <div role="alert" className="bg-error-container border border-error/30 text-on-error-container rounded-md p-gutter-md text-xs">
@@ -100,12 +101,20 @@ function AdminDashboardPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-        <StatCard label="Total Users" value={stats.totalUsers} hint="Registered accounts" />
-        <StatCard label="Total Auctions" value={stats.totalAuctions} hint="All listings" />
-        <StatCard label="Active Auctions" value={stats.activeAuctions} tone="primary" hint="Currently live" />
-        <StatCard label="Completed Auctions" value={stats.completedAuctions} hint="Closed lots" />
-      </div>
+      <StaggerContainer animateImmediately className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+        <StaggerItem>
+          <StatCard label="Total Users" value={stats.totalUsers} hint="Registered accounts" />
+        </StaggerItem>
+        <StaggerItem>
+          <StatCard label="Total Auctions" value={stats.totalAuctions} hint="All listings" />
+        </StaggerItem>
+        <StaggerItem>
+          <StatCard label="Active Auctions" value={stats.activeAuctions} tone="primary" hint="Currently live" />
+        </StaggerItem>
+        <StaggerItem>
+          <StatCard label="Completed Auctions" value={stats.completedAuctions} hint="Closed lots" />
+        </StaggerItem>
+      </StaggerContainer>
 
       {loading ? (
         <div className="py-section-sm text-center font-mono text-xs text-on-surface-variant">
@@ -143,7 +152,7 @@ function AdminDashboardPage() {
           </div>
 
           {activeTab === 'users' && (
-            <div className="bg-surface-container-lowest border border-outline-variant rounded-md overflow-x-auto">
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-(--shadow-card) overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[600px]">
                 <thead>
                   <tr className="bg-surface-container-low border-b border-outline-variant">
@@ -186,7 +195,7 @@ function AdminDashboardPage() {
           )}
 
           {activeTab === 'auctions' && (
-            <div className="bg-surface-container-lowest border border-outline-variant rounded-md overflow-x-auto">
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-(--shadow-card) overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[640px]">
                 <thead>
                   <tr className="bg-surface-container-low border-b border-outline-variant">
@@ -200,10 +209,21 @@ function AdminDashboardPage() {
                   {auctions.map((auction) => (
                     <tr key={auction.id}>
                       <td className="py-3.5 px-gutter-md">
-                        <p className="font-title text-sm font-semibold text-on-surface">{auction.title}</p>
-                        <p className="text-xs text-on-surface-variant">
-                          {auction.category} · {auction.seller?.fullName}
-                        </p>
+                        <div className="flex items-center gap-3">
+                          {auction.images?.[0]?.imageUrl && (
+                            <img
+                              src={auction.images[0].imageUrl}
+                              alt=""
+                              className="w-11 h-11 rounded-lg object-cover border border-outline-variant shrink-0"
+                            />
+                          )}
+                          <div>
+                            <p className="font-headline text-sm font-bold text-navy-deep">{auction.title}</p>
+                            <p className="text-xs text-on-surface-variant">
+                              {auction.category} · {auction.seller?.fullName}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="py-3.5 px-gutter-md">
                         <StatusBadge status={auction.status} />
@@ -212,7 +232,7 @@ function AdminDashboardPage() {
                         {formatINR(auction.currentHighestBid ?? auction.startingPrice)}
                       </td>
                       <td className="py-3.5 px-gutter-md text-right">
-                        {auction.status !== 'cancelled' ? (
+                        {auction.status === 'active' || auction.status === 'upcoming' ? (
                           <button
                             type="button"
                             onClick={() => handleCancelAuction(auction.id)}
@@ -221,7 +241,13 @@ function AdminDashboardPage() {
                             Cancel Listing
                           </button>
                         ) : (
-                          <span className="text-xs text-on-surface-variant">Removed</span>
+                          <span className="text-xs text-on-surface-variant">
+                            {auction.status === 'completed'
+                              ? auction.winner
+                                ? `Won by ${auction.winner.fullName}`
+                                : 'Ended (no bids)'
+                              : 'Removed'}
+                          </span>
                         )}
                       </td>
                     </tr>
@@ -232,6 +258,7 @@ function AdminDashboardPage() {
           )}
         </div>
       )}
+      </div>
     </div>
   )
 }

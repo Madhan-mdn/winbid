@@ -48,6 +48,18 @@ export const fetchCurrentUser = createAsyncThunk(
   }
 )
 
+export const updateProfile = createAsyncThunk(
+  'auth/updateProfile',
+  async (payload, { rejectWithValue }) => {
+    try {
+      const response = await api.patch('/auth/me', payload)
+      return response.data.data.user
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, 'Unable to update profile.'))
+    }
+  }
+)
+
 const initialToken = localStorage.getItem(TOKEN_KEY)
 
 const authSlice = createSlice({
@@ -115,6 +127,19 @@ const authSlice = createSlice({
         state.initializing = false
         state.user = null
         state.token = null
+      })
+      // Update Profile
+      .addCase(updateProfile.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(updateProfile.fulfilled, (state, action) => {
+        state.loading = false
+        state.user = action.payload
+      })
+      .addCase(updateProfile.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload
       })
   },
 })

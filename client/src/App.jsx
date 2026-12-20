@@ -1,7 +1,10 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
-import { fetchCurrentUser } from './features/authSlice'
+import { MotionConfig } from 'motion/react'
+import { fetchCurrentUser, logout } from './features/authSlice'
+import { disconnectSocket } from './services/socket'
+import ScrollToTop from './components/motion/ScrollToTop'
 import MarketplaceLayout from './layouts/MarketplaceLayout'
 import SellerLayout from './layouts/SellerLayout'
 import ProtectedRoute from './routes/ProtectedRoute'
@@ -11,9 +14,14 @@ import AuctionDetailPage from './pages/AuctionDetailPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import CreateAuctionPage from './pages/CreateAuctionPage'
+import EditAuctionPage from './pages/EditAuctionPage'
+import SellerEarningsPage from './pages/SellerEarningsPage'
+import CategoriesPage from './pages/CategoriesPage'
+import HowItWorksPage from './pages/HowItWorksPage'
 import BuyerDashboardPage from './pages/BuyerDashboardPage'
 import SellerOverviewPage from './pages/SellerOverviewPage'
 import AdminDashboardPage from './pages/AdminDashboardPage'
+import ProfilePage from './pages/ProfilePage'
 import PlaceholderPage from './pages/PlaceholderPage'
 import LiveNotificationToast from './components/LiveNotificationToast'
 
@@ -27,37 +35,33 @@ function App() {
     }
   }, [dispatch, token])
 
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      disconnectSocket()
+      dispatch(logout())
+    }
+    window.addEventListener('winbid:unauthorized', handleUnauthorized)
+    return () => window.removeEventListener('winbid:unauthorized', handleUnauthorized)
+  }, [dispatch])
+
   return (
-    <BrowserRouter>
-      <Routes>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <ScrollToTop />
+        <Routes>
         {/* Public & Protected Marketplace Routes */}
         <Route element={<MarketplaceLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/auctions" element={<BrowseAuctionsPage />} />
           <Route path="/auctions/:id" element={<AuctionDetailPage />} />
-          <Route
-            path="/categories"
-            element={
-              <PlaceholderPage
-                title="Categories Directory"
-                description="Explore WinBid departments across hardware, watches, cameras, footwear, cycling, and vinyl."
-              />
-            }
-          />
-          <Route
-            path="/how-it-works"
-            element={
-              <PlaceholderPage
-                title="How WinBid Works"
-                description="Transparent bidding rules, minimum increments, real-time updates, and auction closing process."
-              />
-            }
-          />
+          <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
 
           {/* Any Logged-In User */}
           <Route element={<ProtectedRoute />}>
+            <Route path="/profile" element={<ProfilePage />} />
             <Route path="/buyer/dashboard" element={<BuyerDashboardPage />} />
           </Route>
 
@@ -84,23 +88,14 @@ function App() {
             <Route path="/seller/overview" element={<SellerOverviewPage />} />
             <Route path="/seller/create-auction" element={<CreateAuctionPage />} />
             <Route path="/seller/auctions" element={<SellerOverviewPage />} />
-            <Route
-              path="/seller/earnings"
-              element={
-                <PlaceholderPage
-                  badge="Seller Workspace"
-                  title="Sales & Earnings"
-                  description="Track auction winners, final sale prices, and settled payouts."
-                  backTo="/seller/overview"
-                  backLabel="Back to Seller Overview"
-                />
-              }
-            />
+            <Route path="/seller/auctions/:id/edit" element={<EditAuctionPage />} />
+            <Route path="/seller/earnings" element={<SellerEarningsPage />} />
           </Route>
         </Route>
-      </Routes>
-      <LiveNotificationToast />
-    </BrowserRouter>
+        </Routes>
+        <LiveNotificationToast />
+      </BrowserRouter>
+    </MotionConfig>
   )
 }
 

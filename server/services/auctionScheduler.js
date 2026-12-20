@@ -4,7 +4,7 @@ import { emitAuctionEnded, emitUserNotification } from '../sockets/socket.js'
 
 const CHECK_INTERVAL_MS = 15 * 1000
 
-async function processAuctionLifecycle() {
+export async function processAuctionLifecycle() {
   const now = new Date()
 
   // 1. Activate upcoming auctions whose start time has arrived

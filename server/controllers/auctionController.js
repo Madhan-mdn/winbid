@@ -7,6 +7,7 @@ import {
   sequelize,
 } from '../models/index.js'
 import { deleteImage, uploadImageBuffer } from '../services/cloudinaryService.js'
+import { emitAuctionEnded } from '../sockets/socket.js'
 import AppError from '../utils/AppError.js'
 
 const SORT_MAP = {
@@ -24,6 +25,62 @@ function computeInitialStatus(startTime, endTime) {
   return 'active'
 }
 
+export async function getCategoryStats(req, res) {
+  const rows = await Auction.findAll({
+    where: { status: { [Op.ne]: 'cancelled' } },
+    attributes: [
+      'category',
+      [sequelize.fn('COUNT', sequelize.col('id')), 'totalLots'],
+      [
+        sequelize.fn(
+          'SUM',
+          sequelize.literal("CASE WHEN status = 'active' THEN 1 ELSE 0 END")
+        ),
+        'activeLots',
+      ],
+      [
+        sequelize.fn(
+          'SUM',
+          sequelize.literal("CASE WHEN status = 'upcoming' THEN 1 ELSE 0 END")
+        ),
+        'upcomingLots',
+      ],
+      [
+        sequelize.fn(
+          'MIN',
+          sequelize.literal('COALESCE(current_highest_bid, starting_price)')
+        ),
+        'minPrice',
+      ],
+      [
+        sequelize.fn(
+          'MAX',
+          sequelize.literal('COALESCE(current_highest_bid, starting_price)')
+        ),
+        'maxPrice',
+      ],
+    ],
+    group: ['category'],
+    raw: true,
+  })
+
+  res.status(200).json({
+    success: true,
+    data: {
+      categories: rows.map((row) => ({
+        category: row.category,
+        totalLots: Number(row.totalLots || 0),
+        activeLots: Number(row.activeLots || 0),
+        upcomingLots: Number(row.upcomingLots || 0),
+        minPrice: row.minPrice !== null ? Number(row.minPrice) : 0,
+        maxPrice: row.maxPrice !== null ? Number(row.maxPrice) : 0,
+      })),
+    },
+  })
+}
+
+const ALLOWED_PUBLIC_STATUSES = new Set(['upcoming', 'active', 'completed'])
+
 export async function listAuctions(req, res) {
   const {
     q = '',
@@ -38,6 +95,9 @@ export async function listAuctions(req, res) {
   const where = {}
 
   if (status && status !== 'all') {
+    if (!ALLOWED_PUBLIC_STATUSES.has(status)) {
+      throw new AppError('Invalid status filter.', 400)
+    }
     where.status = status
   } else {
     where.status = { [Op.ne]: 'cancelled' }
@@ -79,12 +139,17 @@ export async function listAuctions(req, res) {
       {
         model: AuctionImage,
         as: 'images',
-        attributes: ['id', 'imageUrl', 'publicId', 'displayOrder', 'isPrimary'],
+        attributes: ['id', 'imageUrl', 'displayOrder', 'isPrimary'],
         required: false,
       },
       {
         model: User,
         as: 'seller',
+        attributes: ['id', 'fullName'],
+      },
+      {
+        model: User,
+        as: 'winner',
         attributes: ['id', 'fullName'],
       },
     ],
@@ -103,6 +168,7 @@ export async function listAuctions(req, res) {
     success: true,
     data: {
       auctions,
+      serverTime: new Date().toISOString(),
       pagination: {
         total: count,
         page: pageNum,
@@ -124,7 +190,7 @@ export async function getAuctionById(req, res) {
       {
         model: AuctionImage,
         as: 'images',
-        attributes: ['id', 'imageUrl', 'publicId', 'displayOrder', 'isPrimary'],
+        attributes: ['id', 'imageUrl', 'displayOrder', 'isPrimary'],
       },
       {
         model: User,
@@ -161,7 +227,84 @@ export async function getAuctionById(req, res) {
 
   res.status(200).json({
     success: true,
-    data: { auction },
+    data: { auction, serverTime: new Date().toISOString() },
+  })
+}
+
+export async function getRelatedAuctions(req, res) {
+  const auctionId = Number(req.params.id)
+  if (!Number.isInteger(auctionId) || auctionId <= 0) {
+    throw new AppError('Invalid auction ID.', 400)
+  }
+
+  const limitNum = Math.min(12, Math.max(1, parseInt(req.query.limit, 10) || 8))
+  const current = await Auction.findByPk(auctionId)
+  if (!current) {
+    throw new AppError('Auction not found.', 404)
+  }
+
+  const currentPrice = Number(current.currentHighestBid ?? current.startingPrice)
+  const keywords = String(current.title || '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 4)
+
+  const candidates = await Auction.findAll({
+    where: {
+      id: { [Op.ne]: auctionId },
+      status: 'active',
+      endTime: { [Op.gt]: new Date() },
+    },
+    include: [
+      {
+        model: AuctionImage,
+        as: 'images',
+        attributes: ['id', 'imageUrl', 'displayOrder', 'isPrimary'],
+        required: false,
+      },
+      {
+        model: User,
+        as: 'seller',
+        attributes: ['id', 'fullName'],
+      },
+    ],
+  })
+
+  // Rank candidates: same category > keyword overlap > closest price range > ending soon
+  const scored = candidates.map((item) => {
+    const json = item.toJSON()
+    if (Array.isArray(json.images)) {
+      json.images.sort((a, b) => a.displayOrder - b.displayOrder)
+    }
+
+    let score = 0
+    if (json.category === current.category) score += 100
+
+    const haystack = `${json.title} ${json.description}`.toLowerCase()
+    for (const word of keywords) {
+      if (haystack.includes(word)) score += 12
+    }
+
+    const candidatePrice = Number(json.currentHighestBid ?? json.startingPrice)
+    const priceDiffRatio =
+      currentPrice > 0 ? Math.abs(candidatePrice - currentPrice) / currentPrice : 1
+    if (priceDiffRatio <= 0.35) score += 25
+    else if (priceDiffRatio <= 0.75) score += 12
+
+    return { json, score, endMs: new Date(json.endTime).getTime() }
+  })
+
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score
+    return a.endMs - b.endMs
+  })
+
+  res.status(200).json({
+    success: true,
+    data: {
+      auctions: scored.slice(0, limitNum).map((entry) => entry.json),
+      serverTime: new Date().toISOString(),
+    },
   })
 }
 
@@ -333,14 +476,72 @@ export async function updateAuction(req, res) {
     )
   }
 
-  if (title !== undefined) auction.title = String(title).trim()
-  if (description !== undefined) auction.description = String(description).trim()
-  if (category !== undefined) auction.category = String(category).trim()
-  if (itemCondition !== undefined) auction.itemCondition = String(itemCondition).trim()
-  if (startingPrice !== undefined) auction.startingPrice = Number(startingPrice)
-  if (minBidIncrement !== undefined) auction.minBidIncrement = Number(minBidIncrement)
-  if (startTime !== undefined) auction.startTime = new Date(startTime)
-  if (endTime !== undefined) auction.endTime = new Date(endTime)
+  if (title !== undefined) {
+    const trimmedTitle = String(title).trim()
+    if (trimmedTitle.length < 10 || trimmedTitle.length > 120) {
+      throw new AppError('Title must be between 10 and 120 characters.', 400)
+    }
+    auction.title = trimmedTitle
+  }
+
+  if (description !== undefined) {
+    const trimmedDesc = String(description).trim()
+    if (trimmedDesc.length < 20) {
+      throw new AppError('Description must be at least 20 characters.', 400)
+    }
+    auction.description = trimmedDesc
+  }
+
+  if (category !== undefined) {
+    const trimmedCategory = String(category).trim()
+    if (!trimmedCategory) {
+      throw new AppError('Category is required.', 400)
+    }
+    auction.category = trimmedCategory
+  }
+
+  if (itemCondition !== undefined) {
+    const trimmedCondition = String(itemCondition).trim()
+    if (!trimmedCondition) {
+      throw new AppError('Item condition is required.', 400)
+    }
+    auction.itemCondition = trimmedCondition
+  }
+
+  if (startingPrice !== undefined) {
+    const parsedStartPrice = Number(startingPrice)
+    if (!Number.isFinite(parsedStartPrice) || parsedStartPrice < 500) {
+      throw new AppError('Starting price must be at least ₹500.', 400)
+    }
+    auction.startingPrice = parsedStartPrice
+  }
+
+  if (minBidIncrement !== undefined) {
+    const parsedIncrement = Number(minBidIncrement)
+    if (!Number.isFinite(parsedIncrement) || parsedIncrement < 100) {
+      throw new AppError('Minimum bid increment must be at least ₹100.', 400)
+    }
+    auction.minBidIncrement = parsedIncrement
+  }
+
+  if (startTime !== undefined || endTime !== undefined) {
+    const nextStart = startTime !== undefined ? new Date(startTime) : new Date(auction.startTime)
+    const nextEnd = endTime !== undefined ? new Date(endTime) : new Date(auction.endTime)
+
+    if (Number.isNaN(nextStart.getTime()) || Number.isNaN(nextEnd.getTime())) {
+      throw new AppError('Valid startTime and endTime dates are required.', 400)
+    }
+    if (nextEnd <= nextStart) {
+      throw new AppError('Auction end time must be after start time.', 400)
+    }
+    if (nextEnd <= new Date()) {
+      throw new AppError('Auction end time must be in the future.', 400)
+    }
+
+    auction.startTime = nextStart
+    auction.endTime = nextEnd
+    auction.status = computeInitialStatus(nextStart, nextEnd)
+  }
 
   await auction.save()
 
@@ -368,6 +569,14 @@ export async function cancelAuction(req, res) {
     throw new AppError('You can only cancel your own auctions.', 403)
   }
 
+  if (auction.status === 'completed') {
+    throw new AppError('Completed auctions cannot be cancelled.', 400)
+  }
+
+  if (auction.status === 'cancelled') {
+    throw new AppError('This auction is already cancelled.', 400)
+  }
+
   if (!isAdmin && auction.bidCount > 0) {
     throw new AppError(
       'Auctions with active bids cannot be cancelled by the seller.',
@@ -377,6 +586,13 @@ export async function cancelAuction(req, res) {
 
   auction.status = 'cancelled'
   await auction.save()
+
+  emitAuctionEnded(auction.id, {
+    auctionId: auction.id,
+    status: 'cancelled',
+    winner: null,
+    finalBid: null,
+  })
 
   res.status(200).json({
     success: true,

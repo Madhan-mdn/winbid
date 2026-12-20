@@ -1,42 +1,45 @@
 const STATUS_CONFIG = {
   live: {
     label: 'Live',
-    className: 'bg-success-container text-on-success-container border border-outline-variant',
+    className: 'bg-navy-deep/90 text-white border border-white/15 backdrop-blur-xs',
+    dotClass: 'bg-emerald-400 animate-pulse',
     dot: true,
   },
   active: {
     label: 'Live',
-    className: 'bg-success-container text-on-success-container border border-outline-variant',
+    className: 'bg-navy-deep/90 text-white border border-white/15 backdrop-blur-xs',
+    dotClass: 'bg-emerald-400 animate-pulse',
     dot: true,
   },
   ending_soon: {
     label: 'Ending Soon',
-    className: 'bg-warning-container text-on-warning-container',
-    dot: false,
+    className: 'bg-accent text-navy-deep border border-accent-hover/40',
+    dotClass: 'bg-navy-deep',
+    dot: true,
   },
   upcoming: {
     label: 'Upcoming',
-    className: 'bg-surface-container-high text-on-surface-variant',
+    className: 'bg-white/95 text-primary border border-outline-variant',
     dot: false,
   },
   completed: {
     label: 'Ended',
-    className: 'bg-secondary-container text-on-secondary-container',
+    className: 'bg-secondary-container text-primary border border-primary/15',
     dot: false,
   },
   leading: {
     label: 'Leading',
-    className: 'bg-success-container text-on-success-container',
+    className: 'bg-success-container text-on-success-container border border-success/20',
     dot: false,
   },
   outbid: {
     label: 'Outbid',
-    className: 'bg-error-container text-on-error-container',
+    className: 'bg-error-container text-on-error-container border border-error/20',
     dot: false,
   },
   cancelled: {
     label: 'Cancelled',
-    className: 'bg-surface-container-high text-on-surface-variant',
+    className: 'bg-surface-container-high text-on-surface-variant border border-outline-variant',
     dot: false,
   },
 }
@@ -47,10 +50,10 @@ function StatusBadge({ status = 'live', label = null }) {
   return (
     <span
       role="status"
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-label text-xs font-semibold ${config.className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-label text-[11px] font-bold tracking-wide ${config.className}`}
     >
       {config.dot && (
-        <span className="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden="true" />
+        <span className={`w-1.5 h-1.5 rounded-full ${config.dotClass}`} aria-hidden="true" />
       )}
       <span>{label || config.label}</span>
     </span>

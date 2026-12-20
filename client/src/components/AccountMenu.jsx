@@ -1,23 +1,37 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
+import { AnimatePresence, motion } from 'motion/react'
+import {
+  Bookmark,
+  ChevronDown,
+  Gavel,
+  LayoutDashboard,
+  LogOut,
+  ShieldCheck,
+  Store,
+  UserCircle2,
+} from 'lucide-react'
 import { logout } from '../features/authSlice'
 
 function getInitials(fullName = '') {
-  return fullName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || '')
-    .join('') || 'WB'
+  return (
+    fullName
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() || '')
+      .join('') || 'WB'
+  )
 }
 
-function AccountMenu() {
+function AccountMenu({ variant = 'dark' }) {
   const user = useSelector((state) => state.auth.user)
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef(null)
+  const isDarkBg = variant === 'dark'
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -51,7 +65,14 @@ function AccountMenu() {
     navigate('/login')
   }
 
-  const isSellerOrAdmin = user.role === 'seller' || user.role === 'admin'
+  const isAdmin = user.role === 'admin'
+  const isSeller = user.role === 'seller'
+  const primaryDashboard =
+    isAdmin
+      ? '/admin/dashboard'
+      : isSeller
+        ? '/seller/overview'
+        : '/buyer/dashboard'
 
   return (
     <div ref={menuRef} className="relative">
@@ -60,106 +81,131 @@ function AccountMenu() {
         onClick={() => setIsOpen((prev) => !prev)}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        className="inline-flex items-center gap-2.5 rounded px-2 py-1.5 hover:bg-surface-container-low transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+        aria-label={`Account menu for ${user.fullName}`}
+        className={`inline-flex items-center gap-1 rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer ${
+          isDarkBg ? 'hover:bg-white/10' : 'hover:bg-surface-container-low'
+        }`}
       >
-        <div className="w-9 h-9 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label text-xs font-semibold shrink-0">
+        <div
+          className={`w-9 h-9 rounded-full flex items-center justify-center font-headline text-xs font-extrabold border-2 transition-colors ${
+            isDarkBg
+              ? isOpen
+                ? 'bg-accent text-navy-deep border-white'
+                : 'bg-accent text-navy-deep border-accent/40'
+              : 'bg-primary text-white border-primary/20'
+          }`}
+        >
           {getInitials(user.fullName)}
         </div>
-        <span className="hidden xl:block font-label text-sm font-semibold text-on-surface whitespace-nowrap">
-          {user.fullName}
-        </span>
-        <span
-          className="material-symbols-outlined text-on-surface-variant text-[18px]"
+        <ChevronDown
+          size={14}
+          className={`mr-0.5 transition-transform duration-200 ${
+            isOpen ? 'rotate-180' : ''
+          } ${isDarkBg ? 'text-white/80' : 'text-on-surface-variant'}`}
           aria-hidden="true"
-        >
-          {isOpen ? 'expand_less' : 'expand_more'}
-        </span>
+        />
       </button>
 
-      {isOpen && (
-        <div
-          role="menu"
-          className="absolute right-0 mt-2 w-60 bg-surface-container-lowest border border-outline-variant rounded-md py-1.5 z-40"
-        >
-          <div className="px-3.5 py-2.5 border-b border-outline-variant">
-            <p className="font-label text-sm font-semibold text-on-surface truncate">
-              {user.fullName}
-            </p>
-            <p className="text-xs text-on-surface-variant truncate">{user.email}</p>
-            <span className="inline-block mt-1 text-[11px] font-semibold uppercase tracking-wider bg-surface-container-low border border-outline-variant text-on-surface-variant px-2 py-0.5 rounded">
-              {user.role}
-            </span>
-          </div>
-
-          <div className="py-1">
-            <Link
-              to="/buyer/dashboard"
-              role="menuitem"
-              onClick={closeMenu}
-              className="flex items-center gap-2.5 px-3.5 py-2 text-sm text-on-surface hover:bg-surface-container-low transition-colors"
-            >
-              <span className="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">
-                swap_horiz
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            role="menu"
+            initial={{ opacity: 0, y: 8, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 6, scale: 0.96 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="absolute right-0 mt-2.5 w-60 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-(--shadow-elevated) py-1.5 z-50"
+          >
+            <div className="px-4 py-3 border-b border-outline-variant">
+              <p className="font-headline text-sm font-bold text-navy-deep truncate">
+                {user.fullName}
+              </p>
+              <p className="text-xs text-on-surface-variant truncate">{user.email}</p>
+              <span className="inline-block mt-1.5 text-[10px] font-bold uppercase tracking-wider bg-accent-soft text-accent-hover border border-accent/30 px-2 py-0.5 rounded-full">
+                {user.role}
               </span>
-              <span>Switch to Buyer View</span>
-            </Link>
+            </div>
 
-            {isSellerOrAdmin && (
+            <div className="py-1.5">
               <Link
-                to="/seller/overview"
+                to="/profile"
                 role="menuitem"
                 onClick={closeMenu}
-                className="flex items-center gap-2.5 px-3.5 py-2 text-sm text-on-surface hover:bg-surface-container-low transition-colors"
+                className="flex items-center gap-2.5 px-4 py-2 text-sm text-on-surface hover:bg-surface transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">
-                  dashboard
-                </span>
-                <span>Seller Dashboard</span>
+                <UserCircle2 size={15} className="text-primary" aria-hidden="true" />
+                <span>My Profile</span>
               </Link>
-            )}
 
-            {user.role === 'admin' && (
               <Link
-                to="/admin/dashboard"
+                to={primaryDashboard}
                 role="menuitem"
                 onClick={closeMenu}
-                className="flex items-center gap-2.5 px-3.5 py-2 text-sm text-on-surface hover:bg-surface-container-low transition-colors"
+                className="flex items-center gap-2.5 px-4 py-2 text-sm text-on-surface hover:bg-surface transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">
-                  admin_panel_settings
-                </span>
-                <span>Admin Console</span>
+                <LayoutDashboard size={15} className="text-primary" aria-hidden="true" />
+                <span>Dashboard</span>
               </Link>
-            )}
 
-            <Link
-              to="/"
-              role="menuitem"
-              onClick={closeMenu}
-              className="flex items-center gap-2.5 px-3.5 py-2 text-sm text-on-surface hover:bg-surface-container-low transition-colors"
-            >
-              <span className="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">
-                storefront
-              </span>
-              <span>Marketplace Home</span>
-            </Link>
-          </div>
+              <Link
+                to="/buyer/dashboard?tab=history"
+                role="menuitem"
+                onClick={closeMenu}
+                className="flex items-center gap-2.5 px-4 py-2 text-sm text-on-surface hover:bg-surface transition-colors"
+              >
+                <Gavel size={15} className="text-primary" aria-hidden="true" />
+                <span>Bids</span>
+              </Link>
 
-          <div className="border-t border-outline-variant pt-1">
-            <button
-              type="button"
-              role="menuitem"
-              onClick={handleSignOut}
-              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-error hover:bg-error-container/50 transition-colors cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                logout
-              </span>
-              <span>Sign Out</span>
-            </button>
-          </div>
-        </div>
-      )}
+              <Link
+                to="/buyer/dashboard?tab=watchlist"
+                role="menuitem"
+                onClick={closeMenu}
+                className="flex items-center gap-2.5 px-4 py-2 text-sm text-on-surface hover:bg-surface transition-colors"
+              >
+                <Bookmark size={15} className="text-primary" aria-hidden="true" />
+                <span>Watchlist</span>
+              </Link>
+
+              {isAdmin && (
+                <Link
+                  to="/seller/overview"
+                  role="menuitem"
+                  onClick={closeMenu}
+                  className="flex items-center gap-2.5 px-4 py-2 text-sm text-on-surface hover:bg-surface transition-colors"
+                >
+                  <Store size={15} className="text-accent-hover" aria-hidden="true" />
+                  <span>Seller View</span>
+                </Link>
+              )}
+
+              {isSeller && (
+                <Link
+                  to="/buyer/dashboard"
+                  role="menuitem"
+                  onClick={closeMenu}
+                  className="flex items-center gap-2.5 px-4 py-2 text-sm text-on-surface hover:bg-surface transition-colors"
+                >
+                  <ShieldCheck size={15} className="text-accent-hover" aria-hidden="true" />
+                  <span>Buyer View</span>
+                </Link>
+              )}
+            </div>
+
+            <div className="border-t border-outline-variant pt-1">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleSignOut}
+                className="w-full flex items-center gap-2.5 px-4 py-2 text-sm font-medium text-error hover:bg-error-container/60 transition-colors cursor-pointer"
+              >
+                <LogOut size={15} aria-hidden="true" />
+                <span>Logout</span>
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

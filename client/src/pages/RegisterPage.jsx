@@ -84,8 +84,8 @@ function RegisterPage() {
     }`
 
   return (
-    <section className="max-w-lg mx-auto px-gutter-md py-section-sm lg:py-section-lg">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+    <section className="min-h-[calc(100vh-120px)] bg-winbid-auth-gradient py-12 lg:py-16 px-4">
+      <div className="max-w-lg mx-auto bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-(--shadow-elevated) p-8 flex flex-col gap-6">
         <div className="flex flex-col gap-1">
           <span className="font-label text-xs font-semibold text-primary uppercase tracking-wider">
             Join WinBid

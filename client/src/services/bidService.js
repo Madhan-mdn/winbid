@@ -14,3 +14,13 @@ export async function fetchMyBids() {
   const response = await api.get('/bids/my')
   return response.data.data.bids
 }
+
+export async function fetchSellerBids() {
+  const response = await api.get('/bids/seller')
+  return response.data.data.bids
+}
+
+export async function fetchRecentActivity(limit = 8) {
+  const response = await api.get('/bids/recent', { params: { limit } })
+  return response.data.data.activity
+}

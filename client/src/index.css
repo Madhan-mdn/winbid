@@ -1,53 +1,63 @@
 @import "tailwindcss";
 
 @theme {
-  /* Brand & Accent Colors */
-  --color-primary: #012D1D;
+  /* Primary Brand — Midnight & Rich Navy */
+  --color-primary: #142D4E;
   --color-on-primary: #FFFFFF;
-  --color-primary-container: #1B4332;
-  --color-on-primary-container: #D5E7DB;
+  --color-primary-container: #0B1D33;
+  --color-on-primary-container: #DCE6F2;
+  --color-navy-deep: #0B1D33;
+  --color-navy-soft: #1E3E66;
 
-  --color-secondary: #526259;
+  /* Restrained Highlight — Warm Amber */
+  --color-accent: #E9A23B;
+  --color-accent-hover: #D48D24;
+  --color-accent-soft: #FDF3E2;
+  --color-on-accent: #0B1D33;
+
+  /* Secondary */
+  --color-secondary: #4D6078;
   --color-on-secondary: #FFFFFF;
-  --color-secondary-container: #D5E7DB;
-  --color-on-secondary-container: #101E17;
+  --color-secondary-container: #E7EDF4;
+  --color-on-secondary-container: #142D4E;
 
   /* Semantic Status Colors */
-  --color-success: #1B4332;
+  --color-success: #166534;
   --color-on-success: #FFFFFF;
-  --color-success-container: #E3F5E9;
-  --color-on-success-container: #0E3727;
+  --color-success-container: #DCFCE7;
+  --color-on-success-container: #14532D;
 
-  --color-warning: #7C4D00;
+  --color-warning: #B4690E;
   --color-on-warning: #FFFFFF;
-  --color-warning-container: #FEF3C7;
-  --color-on-warning-container: #452A00;
+  --color-warning-container: #FDF3E2;
+  --color-on-warning-container: #6A3B00;
 
-  --color-error: #B4271F;
+  --color-error: #B91C1C;
   --color-on-error: #FFFFFF;
-  --color-error-container: #FFDAD5;
-  --color-on-error-container: #690003;
+  --color-error-container: #FEE2E2;
+  --color-on-error-container: #7F1D1D;
 
-  /* Neutral Warm Surfaces & Text */
-  --color-surface: #FEF9F1;
+  /* Surfaces & Text — Soft Ivory, White & Charcoal */
+  --color-surface: #F4F1EA;
   --color-surface-container-lowest: #FFFFFF;
-  --color-surface-container-low: #F8F3EB;
-  --color-surface-container: #F2EDE6;
-  --color-surface-container-high: #ECE7E0;
-  --color-on-surface: #1D1B17;
-  --color-on-surface-variant: #414844;
+  --color-surface-container-low: #ECE8DF;
+  --color-surface-container: #E6E2D8;
+  --color-surface-container-high: #DDD8CE;
+  --color-on-surface: #263238;
+  --color-on-surface-variant: #77818C;
 
   /* Borders */
-  --color-outline: #717973;
-  --color-outline-variant: #C1C8C2;
+  --color-outline: #B8C0CA;
+  --color-outline-variant: #E1E4E8;
 
-  /* Typography */
-  --font-display: "DM Sans", sans-serif;
-  --font-headline: "DM Sans", sans-serif;
-  --font-title: "DM Sans", sans-serif;
-  --font-body: "Hanken Grotesk", sans-serif;
-  --font-label: "Hanken Grotesk", sans-serif;
-  --font-mono: "DM Mono", monospace;
+  /* Typography — Manrope / DM Sans / Space Grotesk */
+  --font-display: "Manrope", system-ui, sans-serif;
+  --font-headline: "Manrope", system-ui, sans-serif;
+  --font-title: "Manrope", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, sans-serif;
+  --font-label: "DM Sans", system-ui, sans-serif;
+  --font-mono: "Space Grotesk", system-ui, sans-serif;
+  --font-numeric: "Space Grotesk", system-ui, sans-serif;
 
   /* Spacing Gutters */
   --spacing-gutter-xs: 4px;
@@ -57,6 +67,17 @@
   --spacing-gutter-xl: 32px;
   --spacing-section-sm: 48px;
   --spacing-section-lg: 72px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(11, 29, 51, 0.05), 0 4px 12px rgba(11, 29, 51, 0.04);
+  --shadow-card-hover: 0 8px 24px rgba(11, 29, 51, 0.11), 0 2px 6px rgba(11, 29, 51, 0.06);
+  --shadow-elevated: 0 16px 40px rgba(11, 29, 51, 0.16);
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 84px;
+  overflow-x: clip;
 }
 
 .material-symbols-outlined {
@@ -68,4 +89,223 @@
   overflow: hidden;
   white-space: nowrap;
   vertical-align: middle;
+}
+
+/* ============================================================
+   Flip Clock Countdown 3D Card Animation
+   ============================================================ */
+.flip-card-perspective {
+  perspective: 360px;
+}
+
+.flip-half {
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+@keyframes flipTopDown {
+  0% {
+    transform: rotateX(0deg);
+  }
+  100% {
+    transform: rotateX(-90deg);
+  }
+}
+
+@keyframes flipBottomUp {
+  0% {
+    transform: rotateX(90deg);
+  }
+  100% {
+    transform: rotateX(0deg);
+  }
+}
+
+.animate-flip-top {
+  transform-origin: bottom center;
+  animation: flipTopDown 0.28s ease-in forwards;
+}
+
+.animate-flip-bottom {
+  transform-origin: top center;
+  animation: flipBottomUp 0.28s 0.28s ease-out both;
+}
+
+/* ============================================================
+   Live Bid Flash Highlight
+   ============================================================ */
+@keyframes bidHighlightFlash {
+  0% {
+    background-color: rgba(233, 162, 59, 0.38);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.animate-bid-flash {
+  animation: bidHighlightFlash 1.4s ease-out;
+}
+
+/* ============================================================
+   React Slick Custom Theme — Mobile-First Navy, Amber & Ivory
+   ============================================================ */
+.winbid-carousel {
+  overflow-x: clip;
+  width: 100%;
+  min-width: 0;
+}
+
+.winbid-carousel .slick-list {
+  margin: 0;
+  padding: 6px 0 16px;
+  overflow: hidden;
+}
+
+.winbid-carousel .slick-slide > div {
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.winbid-carousel .slick-track {
+  display: flex !important;
+  align-items: stretch;
+}
+
+.winbid-carousel .slick-slide {
+  height: inherit !important;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.winbid-carousel .slick-slide > div > * {
+  height: 100%;
+}
+
+.winbid-carousel .slick-dots {
+  bottom: -20px;
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.winbid-carousel .slick-dots li {
+  width: auto;
+  height: auto;
+  margin: 0;
+}
+
+.winbid-carousel .slick-dots li button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 9999px;
+  background: #C7CFD9;
+  transition: all 0.25s ease;
+}
+
+.winbid-carousel .slick-dots li button::before {
+  display: none;
+}
+
+.winbid-carousel .slick-dots li.slick-active button {
+  width: 22px;
+  background: #E9A23B;
+}
+
+@media (min-width: 640px) {
+  .winbid-carousel .slick-list {
+    margin: 0 -10px;
+    padding: 8px 0 18px;
+  }
+
+  .winbid-carousel .slick-slide > div {
+    padding: 0 10px;
+  }
+
+  .winbid-carousel .slick-dots {
+    bottom: -26px;
+    gap: 8px;
+  }
+
+  .winbid-carousel .slick-dots li button {
+    width: 10px;
+    height: 10px;
+  }
+
+  .winbid-carousel .slick-dots li.slick-active button {
+    width: 28px;
+  }
+}
+
+.winbid-carousel .slick-arrow.slick-prev,
+.winbid-carousel .slick-arrow.slick-next {
+  display: none !important;
+}
+
+/* ============================================================
+   Centralized Navy-Blue Gradient Utilities & Ambient Motion
+   ============================================================ */
+.bg-winbid-navy-gradient {
+  background: linear-gradient(135deg, #0B1D33 0%, #142D4E 55%, #1E3E66 100%);
+}
+
+@keyframes slowHeroShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.bg-winbid-hero-animated {
+  background: linear-gradient(125deg, #0B1D33 0%, #142D4E 42%, #1C3A60 72%, #0B1D33 100%);
+  background-size: 200% 200%;
+  animation: slowHeroShift 18s ease-in-out infinite;
+}
+
+.bg-winbid-auth-gradient {
+  background: linear-gradient(180deg, #0B1D33 0%, #142D4E 38%, #F4F1EA 38%, #F4F1EA 100%);
+}
+
+/* Reduced motion safety */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-flip-top,
+  .animate-flip-bottom,
+  .animate-bid-flash,
+  .bg-winbid-hero-animated {
+    animation: none !important;
+  }
+  .rolling-digit-strip {
+    transition: none !important;
+  }
+}
+
+/* Skeleton shimmer */
+@keyframes shimmerSlide {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #ECE8DF 25%, #F8F6F1 50%, #ECE8DF 75%);
+  background-size: 200% 100%;
+  animation: shimmerSlide 1.5s infinite linear;
 }

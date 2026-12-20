@@ -1,40 +1,33 @@
-import { Link, Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
+import BackToTop from '../components/BackToTop'
+import { PageTransition } from '../components/motion/MotionPrimitives'
 
 function MarketplaceLayout() {
+  const { pathname } = useLocation()
+
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface">
-      {/* Slim Top Utility Strip */}
-      <div className="bg-surface-container-low border-b border-outline-variant">
-        <div className="max-w-7xl mx-auto px-gutter-md lg:px-gutter-lg py-2 flex items-center justify-between gap-gutter-md">
-          <p className="text-xs text-on-surface-variant">
-            WinBid marketplace preview — live WebSocket bidding will connect in Phase 8.
+      {/* Slim Brand Announcement Strip */}
+      <div className="bg-accent text-navy-deep border-b border-accent-hover/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 text-center">
+          <p className="font-headline text-[11px] sm:text-xs font-bold tracking-wide">
+            Discover something extraordinary. Make your winning bid.
           </p>
-          <div className="hidden sm:flex items-center gap-gutter-lg shrink-0">
-            <Link
-              to="/how-it-works"
-              className="text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors"
-            >
-              How It Works
-            </Link>
-            <Link
-              to="/seller/create-auction"
-              className="text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors"
-            >
-              Sell on WinBid
-            </Link>
-          </div>
         </div>
       </div>
 
       <Navbar />
 
       <main className="flex-1">
-        <Outlet />
+        <PageTransition routeKey={pathname}>
+          <Outlet />
+        </PageTransition>
       </main>
 
       <Footer />
+      <BackToTop />
     </div>
   )
 }

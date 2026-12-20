@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
+import { getSyncedNow } from '../utils/serverClock'
+import { subscribeCountdownTick } from '../utils/countdownClock'
 
-function getRemainingSeconds(endTime) {
+function getRemainingSeconds(endTime, nowMs) {
   if (!endTime) return 0
-  const diffMs = new Date(endTime).getTime() - Date.now()
-  return Math.max(0, Math.floor(diffMs / 1000))
+  return Math.max(0, Math.floor((new Date(endTime).getTime() - nowMs) / 1000))
 }
 
 function formatCountdown(totalSeconds) {
@@ -13,31 +14,34 @@ function formatCountdown(totalSeconds) {
   const hours = Math.floor((totalSeconds % 86400) / 3600)
   const minutes = Math.floor((totalSeconds % 3600) / 60)
   const seconds = totalSeconds % 60
-
   const pad = (n) => String(n).padStart(2, '0')
 
-  if (days > 0) {
-    return `${days}d ${pad(hours)}h ${pad(minutes)}m`
-  }
-
+  if (days > 0) return `${days}d ${pad(hours)}h ${pad(minutes)}m`
   return `${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`
 }
 
-function CountdownTimer({ endTime, className = 'text-primary' }) {
-  const [remainingSeconds, setRemainingSeconds] = useState(() =>
-    getRemainingSeconds(endTime)
-  )
+function CountdownTimer({ endTime, className = '' }) {
+  const [nowMs, setNowMs] = useState(() => getSyncedNow())
 
   useEffect(() => {
-    const intervalId = setInterval(() => {
-      setRemainingSeconds(getRemainingSeconds(endTime))
-    }, 1000)
+    return subscribeCountdownTick((tickNow) => setNowMs(tickNow))
+  }, [])
 
-    return () => clearInterval(intervalId)
-  }, [endTime])
+  const remainingSeconds = getRemainingSeconds(endTime, nowMs)
+
+  const urgencyClass =
+    remainingSeconds <= 0
+      ? 'text-on-surface-variant'
+      : remainingSeconds < 60
+        ? 'text-error font-bold'
+        : remainingSeconds < 600
+          ? 'text-[#C2410C] font-bold'
+          : remainingSeconds < 7200
+            ? 'text-accent-hover font-bold'
+            : 'text-primary font-semibold'
 
   return (
-    <span className={`font-mono text-xs font-medium tabular-nums ${className}`}>
+    <span className={`font-numeric text-xs tabular-nums ${className || urgencyClass}`}>
       {formatCountdown(remainingSeconds)}
     </span>
   )

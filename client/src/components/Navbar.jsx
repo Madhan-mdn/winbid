@@ -1,32 +1,48 @@
-import { useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
+import { Bookmark, Menu, Search, X } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import BrandLogo from './BrandLogo'
 import AccountMenu from './AccountMenu'
+import NotificationDropdown from './NotificationDropdown'
 import { logout } from '../features/authSlice'
+
+const NAV_LINKS = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/auctions', label: 'Auctions' },
+  { to: '/categories', label: 'Categories' },
+  { to: '/how-it-works', label: 'How It Works' },
+]
 
 function Navbar() {
   const [searchTerm, setSearchTerm] = useState('')
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [isScrolled, setIsScrolled] = useState(false)
+
   const user = useSelector((state) => state.auth.user)
   const dispatch = useDispatch()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 24)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
     const trimmed = searchTerm.trim()
     setIsMobileMenuOpen(false)
+    setIsSearchOpen(false)
     if (trimmed) {
       navigate(`/auctions?q=${encodeURIComponent(trimmed)}`)
     } else {
       navigate('/auctions')
     }
   }
-
-  const navLinkClass = ({ isActive }) =>
-    isActive
-      ? 'font-label text-sm font-semibold text-primary border-b-2 border-primary py-1 whitespace-nowrap'
-      : 'font-label text-sm font-semibold text-on-surface-variant hover:text-primary transition-colors whitespace-nowrap'
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false)
 
@@ -37,169 +53,263 @@ function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant">
-      <div className="max-w-7xl mx-auto px-gutter-md lg:px-gutter-lg h-16 lg:h-20 flex items-center justify-between gap-gutter-md">
-        <BrandLogo to="/" />
+    <header
+      className={`sticky top-0 z-40 border-b transition-all duration-300 ${
+        isScrolled
+          ? 'bg-navy-deep/95 backdrop-blur-md border-white/15 shadow-(--shadow-elevated)'
+          : 'bg-primary border-white/10 shadow-(--shadow-card)'
+      }`}
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 lg:h-[70px] flex items-center justify-between gap-4">
+        <BrandLogo to="/" variant="dark" />
 
-        {/* Desktop Search Bar */}
-        <form
-          role="search"
-          onSubmit={handleSearchSubmit}
-          className="hidden md:flex flex-1 max-w-md items-center bg-surface-container-lowest border border-outline-variant rounded focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-colors"
-        >
-          <span
-            className="material-symbols-outlined text-on-surface-variant text-[20px] pl-3 pointer-events-none"
-            aria-hidden="true"
-          >
-            search
-          </span>
-          <input
-            type="search"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            aria-label="Search auctions"
-            placeholder="Search laptops, cameras, watches..."
-            className="w-full bg-transparent border-0 py-2 pl-2.5 pr-3 text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
-          />
+        <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-7">
+          {NAV_LINKS.map((link) => {
+            const isActive = link.end
+              ? pathname === link.to
+              : pathname.startsWith(link.to)
+            return (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={link.end}
+                className={`relative font-label text-sm py-1.5 whitespace-nowrap transition-colors ${
+                  isActive
+                    ? 'font-semibold text-accent'
+                    : 'font-medium text-white/85 hover:text-white'
+                }`}
+              >
+                {link.label}
+                {isActive && (
+                  <motion.span
+                    layoutId="navbar-active-indicator"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute left-0 right-0 bottom-0 h-0.5 bg-accent rounded-full"
+                  />
+                )}
+              </NavLink>
+            )
+          })}
+        </nav>
+
+        <div className="hidden lg:flex items-center gap-2 shrink-0">
           <button
-            type="submit"
-            className="px-3.5 py-2 text-xs font-semibold text-on-surface-variant hover:text-primary border-l border-outline-variant transition-colors shrink-0 cursor-pointer"
+            type="button"
+            onClick={() => setIsSearchOpen((prev) => !prev)}
+            aria-label={isSearchOpen ? 'Close search' : 'Search auctions'}
+            aria-expanded={isSearchOpen}
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              isSearchOpen
+                ? 'bg-accent text-navy-deep'
+                : 'text-white/85 hover:bg-white/10 hover:text-white'
+            }`}
           >
-            Search
+            {isSearchOpen ? <X size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
           </button>
-        </form>
 
-        {/* Desktop Navigation Links & Auth */}
-        <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-gutter-lg shrink-0">
-          <NavLink to="/auctions" className={navLinkClass}>
-            Browse Auctions
-          </NavLink>
-          <NavLink to="/categories" className={navLinkClass}>
-            Categories
-          </NavLink>
-          <div className="h-5 w-px bg-outline-variant" aria-hidden="true" />
           {user ? (
-            <AccountMenu />
-          ) : (
             <>
               <Link
+                to="/buyer/dashboard?tab=watchlist"
+                aria-label="Watchlist"
+                title="Watchlist"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-white/85 hover:bg-white/10 hover:text-accent transition-colors"
+              >
+                <Bookmark size={18} aria-hidden="true" />
+              </Link>
+
+              <NotificationDropdown />
+
+              <div className="h-5 w-px bg-white/20 mx-1" aria-hidden="true" />
+              <AccountMenu variant="dark" />
+            </>
+          ) : (
+            <>
+              <div className="h-5 w-px bg-white/20 mx-1" aria-hidden="true" />
+              <Link
                 to="/login"
-                className="font-label text-sm font-semibold text-on-surface hover:text-primary px-2.5 py-2 rounded transition-colors whitespace-nowrap"
+                className="font-label text-sm font-semibold text-white/90 hover:text-accent px-3 py-2 rounded-lg transition-colors whitespace-nowrap"
               >
                 Login
               </Link>
               <Link
                 to="/register"
-                className="inline-flex items-center justify-center bg-primary text-on-primary px-gutter-md py-2 rounded font-label text-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center bg-accent text-navy-deep px-4 py-2 rounded-lg font-label text-sm font-bold hover:bg-accent-hover transition-colors whitespace-nowrap shadow-sm"
               >
                 Register
               </Link>
             </>
           )}
-        </nav>
+        </div>
 
-        {/* Mobile Menu Toggle */}
-        <button
-          type="button"
-          onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-          aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={isMobileMenuOpen}
-          className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-outline-variant bg-surface-container-lowest text-on-surface cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-            {isMobileMenuOpen ? 'close' : 'menu'}
-          </span>
-        </button>
+        {/* Mobile Actions */}
+        <div className="lg:hidden flex items-center gap-1.5">
+          {user && <NotificationDropdown />}
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+            aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={isMobileMenuOpen}
+            className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer"
+          >
+            {isMobileMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+          </button>
+        </div>
       </div>
 
-      {/* Collapsible Mobile Menu Drawer */}
-      {isMobileMenuOpen && (
-        <div className="lg:hidden border-t border-outline-variant bg-surface-container-low px-gutter-md py-gutter-md flex flex-col gap-3">
-          <form
-            role="search"
-            onSubmit={handleSearchSubmit}
-            className="md:hidden flex items-center bg-surface-container-lowest border border-outline-variant rounded focus-within:border-primary"
+      {/* Expandable Desktop Search Bar */}
+      <AnimatePresence>
+        {isSearchOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="hidden lg:block overflow-hidden bg-navy-deep border-t border-white/10"
           >
-            <span
-              className="material-symbols-outlined text-on-surface-variant text-[20px] pl-3 pointer-events-none"
-              aria-hidden="true"
-            >
-              search
-            </span>
-            <input
-              type="search"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              aria-label="Search auctions"
-              placeholder="Search laptops, cameras, watches..."
-              className="w-full bg-transparent border-0 py-2 pl-2 pr-3 text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
-            />
-          </form>
-
-          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-            <NavLink
-              to="/auctions"
-              onClick={closeMobileMenu}
-              className={({ isActive }) =>
-                isActive
-                  ? 'px-3 py-2 rounded font-label text-sm font-semibold bg-primary text-on-primary'
-                  : 'px-3 py-2 rounded font-label text-sm font-semibold text-on-surface hover:bg-surface-container'
-              }
-            >
-              Browse Auctions
-            </NavLink>
-            <NavLink
-              to="/categories"
-              onClick={closeMobileMenu}
-              className={({ isActive }) =>
-                isActive
-                  ? 'px-3 py-2 rounded font-label text-sm font-semibold bg-primary text-on-primary'
-                  : 'px-3 py-2 rounded font-label text-sm font-semibold text-on-surface hover:bg-surface-container'
-              }
-            >
-              Categories
-            </NavLink>
-            {user && (
-              <NavLink
-                to={user.role === 'seller' ? '/seller/overview' : '/buyer/dashboard'}
-                onClick={closeMobileMenu}
-                className="px-3 py-2 rounded font-label text-sm font-semibold text-on-surface hover:bg-surface-container"
+            <div className="max-w-3xl mx-auto px-4 py-3">
+              <form
+                role="search"
+                onSubmit={handleSearchSubmit}
+                className="flex items-center bg-white rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-accent"
               >
-                Dashboard
-              </NavLink>
-            )}
-          </nav>
+                <Search size={18} className="text-on-surface-variant ml-3.5 shrink-0" aria-hidden="true" />
+                <input
+                  type="search"
+                  autoFocus
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  aria-label="Search auctions"
+                  placeholder="Search laptops, cameras, watches, collectibles..."
+                  className="w-full bg-transparent border-0 py-2.5 pl-2.5 pr-3 text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 bg-accent text-navy-deep text-xs font-bold hover:bg-accent-hover transition-colors cursor-pointer shrink-0"
+                >
+                  Search
+                </button>
+              </form>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-          <div className="pt-2 border-t border-outline-variant">
-            {user ? (
-              <button
-                type="button"
-                onClick={handleMobileLogout}
-                className="w-full text-center bg-surface-container-lowest border border-error/40 text-error py-2 rounded font-label text-sm font-semibold cursor-pointer"
+      {/* Collapsible Mobile Drawer */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            className="lg:hidden overflow-hidden border-t border-white/10 bg-navy-deep"
+          >
+            <div className="px-4 py-4 flex flex-col gap-3">
+              <form
+                role="search"
+                onSubmit={handleSearchSubmit}
+                className="flex items-center bg-white rounded-xl overflow-hidden"
               >
-                Sign Out ({user.fullName})
-              </button>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <Link
-                  to="/login"
-                  onClick={closeMobileMenu}
-                  className="text-center bg-surface-container-lowest border border-outline-variant text-on-surface py-2 rounded font-label text-sm font-semibold"
-                >
-                  Login
-                </Link>
-                <Link
-                  to="/register"
-                  onClick={closeMobileMenu}
-                  className="text-center bg-primary text-on-primary py-2 rounded font-label text-sm font-semibold"
-                >
-                  Register
-                </Link>
+                <Search size={17} className="text-on-surface-variant ml-3 shrink-0" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  aria-label="Search auctions"
+                  placeholder="Search auctions..."
+                  className="w-full bg-transparent border-0 py-2.5 pl-2 pr-3 text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+                />
+              </form>
+
+              <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+                {NAV_LINKS.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    onClick={closeMobileMenu}
+                    className={({ isActive }) =>
+                      isActive
+                        ? 'px-3.5 py-2.5 rounded-lg font-label text-sm font-bold bg-accent text-navy-deep'
+                        : 'px-3.5 py-2.5 rounded-lg font-label text-sm font-medium text-white/90 hover:bg-white/10'
+                    }
+                  >
+                    {item.label}
+                  </NavLink>
+                ))}
+                {user && (
+                  <>
+                    <NavLink
+                      to="/profile"
+                      onClick={closeMobileMenu}
+                      className="px-3.5 py-2.5 rounded-lg font-label text-sm font-medium text-white/90 hover:bg-white/10"
+                    >
+                      My Profile
+                    </NavLink>
+                    <NavLink
+                      to={
+                        user.role === 'admin'
+                          ? '/admin/dashboard'
+                          : user.role === 'seller'
+                            ? '/seller/overview'
+                            : '/buyer/dashboard'
+                      }
+                      onClick={closeMobileMenu}
+                      className="px-3.5 py-2.5 rounded-lg font-label text-sm font-medium text-white/90 hover:bg-white/10"
+                    >
+                      Dashboard
+                    </NavLink>
+                    <NavLink
+                      to="/buyer/dashboard?tab=history"
+                      onClick={closeMobileMenu}
+                      className="px-3.5 py-2.5 rounded-lg font-label text-sm font-medium text-white/90 hover:bg-white/10"
+                    >
+                      Bids
+                    </NavLink>
+                    <NavLink
+                      to="/buyer/dashboard?tab=watchlist"
+                      onClick={closeMobileMenu}
+                      className="px-3.5 py-2.5 rounded-lg font-label text-sm font-medium text-white/90 hover:bg-white/10"
+                    >
+                      Watchlist
+                    </NavLink>
+                  </>
+                )}
+              </nav>
+
+              <div className="pt-3 border-t border-white/10">
+                {user ? (
+                  <button
+                    type="button"
+                    onClick={handleMobileLogout}
+                    className="w-full text-center bg-white/10 border border-red-400/50 text-red-200 py-2.5 rounded-lg font-label text-sm font-semibold hover:bg-red-500/20 cursor-pointer"
+                  >
+                    Logout
+                  </button>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <Link
+                      to="/login"
+                      onClick={closeMobileMenu}
+                      className="text-center bg-white/10 border border-white/20 text-white py-2.5 rounded-lg font-label text-sm font-semibold"
+                    >
+                      Login
+                    </Link>
+                    <Link
+                      to="/register"
+                      onClick={closeMobileMenu}
+                      className="text-center bg-accent text-navy-deep py-2.5 rounded-lg font-label text-sm font-bold"
+                    >
+                      Register
+                    </Link>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        </div>
-      )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   )
 }

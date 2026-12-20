@@ -1,4 +1,6 @@
 import { Server } from 'socket.io'
+import { User } from '../models/index.js'
+import { corsOriginValidator } from '../utils/cors.js'
 import { verifyToken } from '../utils/jwt.js'
 
 let ioInstance = null
@@ -6,13 +8,13 @@ let ioInstance = null
 export function initSocket(httpServer) {
   ioInstance = new Server(httpServer, {
     cors: {
-      origin: process.env.CLIENT_URL || 'http://localhost:5173',
+      origin: corsOriginValidator,
       credentials: true,
     },
   })
 
   // Optional JWT authentication during handshake for private user notifications
-  ioInstance.use((socket, next) => {
+  ioInstance.use(async (socket, next) => {
     const token = socket.handshake.auth?.token
     if (!token) {
       return next() // Guest viewers can still watch public auction rooms
@@ -20,7 +22,14 @@ export function initSocket(httpServer) {
 
     try {
       const decoded = verifyToken(token)
-      socket.user = { id: decoded.id, role: decoded.role }
+      const user = await User.findByPk(decoded.id, {
+        attributes: ['id', 'role', 'isActive'],
+      })
+      if (user && user.isActive) {
+        socket.user = { id: user.id, role: user.role }
+      } else {
+        socket.user = null
+      }
     } catch {
       socket.user = null
     }
@@ -69,4 +78,9 @@ export function emitAuctionEnded(auctionId, payload) {
 export function emitUserNotification(userId, notification) {
   if (!ioInstance || !userId || !notification) return
   ioInstance.to(`user_${userId}`).emit('notification:new', notification)
+}
+
+export function emitGlobalBidActivity(payload) {
+  if (!ioInstance || !payload) return
+  ioInstance.emit('activity:bid', payload)
 }

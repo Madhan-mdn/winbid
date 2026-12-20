@@ -3,15 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import AuctionCard from '../components/AuctionCard'
 import { createAuction } from '../services/auctionService'
 import { formatINR } from '../utils/formatCurrency'
-import { CATEGORIES } from '../utils/sampleAuctions'
-
-const CONDITIONS = [
-  'New / Sealed',
-  'Like New',
-  'Mint',
-  'Good (Light Wear)',
-  'Vintage / Serviced',
-]
+import { CATEGORIES, CONDITIONS } from '../utils/categories'
 
 const MAX_IMAGES = 5
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024
@@ -219,12 +211,15 @@ function CreateAuctionPage() {
 
   return (
     <div>
-      {/* Page Heading */}
-      <div className="mb-gutter-xl">
-        <h1 className="font-headline text-3xl lg:text-[40px] lg:leading-[46px] font-semibold tracking-tight text-on-surface">
+      {/* Page Heading Banner */}
+      <div className="mb-8 rounded-2xl bg-winbid-navy-gradient text-white p-6 lg:p-8 shadow-(--shadow-elevated)">
+        <span className="block font-label text-xs font-bold text-accent uppercase tracking-wider mb-1">
+          Seller Workspace
+        </span>
+        <h1 className="font-headline text-3xl lg:text-[36px] font-extrabold tracking-tight text-white">
           Create Auction
         </h1>
-        <p className="text-sm text-on-surface-variant mt-1.5 max-w-prose">
+        <p className="text-sm text-white/75 mt-1.5 max-w-prose">
           Publish a new item for competitive bidding. Pricing and end-time terms lock automatically once the first bid is placed.
         </p>
       </div>
@@ -241,10 +236,10 @@ function CreateAuctionPage() {
             </span>
             <div>
               <p className="font-label text-sm font-semibold">
-                Auction draft validated (Frontend Preview)
+                Auction published successfully
               </p>
               <p className="text-xs">
-                All fields passed validation. In Phase 6, this will upload images to Cloudinary and save to MySQL.
+                Your listing and product photos have been saved to WinBid.
               </p>
             </div>
           </div>

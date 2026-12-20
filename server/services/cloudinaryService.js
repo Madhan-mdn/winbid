@@ -3,8 +3,9 @@ import AppError from '../utils/AppError.js'
 
 export function uploadImageBuffer(buffer, folder = 'winbid/auctions') {
   if (!isCloudinaryConfigured()) {
+    console.error('Cloudinary upload attempted without credentials configured.')
     throw new AppError(
-      'Cloudinary credentials are missing in server/.env.',
+      'Image upload service is temporarily unavailable.',
       500
     )
   }

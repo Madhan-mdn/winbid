@@ -3,6 +3,8 @@ import {
   cancelAuction,
   createAuction,
   getAuctionById,
+  getCategoryStats,
+  getRelatedAuctions,
   listAuctions,
   updateAuction,
 } from '../controllers/auctionController.js'
@@ -11,7 +13,9 @@ import upload from '../middleware/upload.js'
 
 const router = Router()
 
+router.get('/categories', getCategoryStats)
 router.get('/', listAuctions)
+router.get('/:id/related', getRelatedAuctions)
 router.get('/:id', getAuctionById)
 
 router.post(

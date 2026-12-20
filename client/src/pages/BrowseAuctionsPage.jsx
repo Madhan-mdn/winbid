@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useSelector } from 'react-redux'
+import { Search, SearchX, SlidersHorizontal } from 'lucide-react'
 import AuctionCard from '../components/AuctionCard'
+import { AuctionGridSkeleton } from '../components/LoadingSkeleton'
+import { StaggerContainer, StaggerItem } from '../components/motion/MotionPrimitives'
 import { fetchAuctions } from '../services/auctionService'
-import { CATEGORIES } from '../utils/sampleAuctions'
+import { fetchMyWatchlist } from '../services/dashboardService'
+import { CATEGORIES } from '../utils/categories'
 
 const STATUS_FILTERS = [
   { value: 'all', label: 'All' },
@@ -12,8 +17,10 @@ const STATUS_FILTERS = [
 ]
 
 function BrowseAuctionsPage() {
+  const user = useSelector((state) => state.auth.user)
   const [searchParams, setSearchParams] = useSearchParams()
   const [auctions, setAuctions] = useState([])
+  const [watchedIds, setWatchedIds] = useState(new Set())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -21,6 +28,7 @@ function BrowseAuctionsPage() {
   const selectedCategory = searchParams.get('category') || 'all'
   const selectedStatus = searchParams.get('status') || 'all'
   const sortBy = searchParams.get('sort') || 'ending_soon'
+  const sellerId = searchParams.get('sellerId') || ''
 
   useEffect(() => {
     let isCurrent = true
@@ -33,6 +41,7 @@ function BrowseAuctionsPage() {
           q: query.trim() || undefined,
           category: selectedCategory !== 'all' ? selectedCategory : undefined,
           status: selectedStatus !== 'all' ? selectedStatus : undefined,
+          sellerId: sellerId || undefined,
           sort: sortBy,
           limit: 24,
         })
@@ -54,7 +63,31 @@ function BrowseAuctionsPage() {
     return () => {
       isCurrent = false
     }
-  }, [query, selectedCategory, selectedStatus, sortBy])
+  }, [query, selectedCategory, selectedStatus, sortBy, sellerId])
+
+  useEffect(() => {
+    if (!user) return undefined
+    let isCurrent = true
+    fetchMyWatchlist()
+      .then((items) => {
+        if (isCurrent) {
+          setWatchedIds(new Set(items.map((entry) => entry.auctionId)))
+        }
+      })
+      .catch(() => {})
+    return () => {
+      isCurrent = false
+    }
+  }, [user])
+
+  const handleWatchlistChange = useCallback((auctionId, saved) => {
+    setWatchedIds((prev) => {
+      const next = new Set(prev)
+      if (saved) next.add(auctionId)
+      else next.delete(auctionId)
+      return next
+    })
+  }, [])
 
   const updateParam = (key, value, defaultValue = 'all') => {
     const next = new URLSearchParams(searchParams)
@@ -69,55 +102,63 @@ function BrowseAuctionsPage() {
   const resetFilters = () => setSearchParams({})
 
   const hasActiveFilters =
-    Boolean(query.trim()) || selectedCategory !== 'all' || selectedStatus !== 'all'
+    Boolean(query.trim()) ||
+    selectedCategory !== 'all' ||
+    selectedStatus !== 'all' ||
+    Boolean(sellerId)
 
   return (
-    <div className="max-w-7xl mx-auto px-gutter-md lg:px-gutter-lg py-gutter-xl flex flex-col gap-gutter-xl">
-      <div className="border-b border-outline-variant pb-gutter-lg flex flex-wrap items-end justify-between gap-gutter-md">
-        <div>
-          <span className="block font-label text-xs font-semibold text-primary uppercase tracking-wider mb-1">
-            Marketplace Catalog
-          </span>
-          <h1 className="font-headline text-3xl lg:text-[40px] lg:leading-[46px] font-semibold tracking-tight text-on-surface">
-            Browse Auctions
-          </h1>
-          <p className="text-sm text-on-surface-variant mt-1">
-            {loading
-              ? 'Loading auctions...'
-              : `Showing ${auctions.length} ${auctions.length === 1 ? 'auction' : 'auctions'}${
-                  query.trim() ? ` matching "${query.trim()}"` : ''
-                }`}
-          </p>
-        </div>
+    <div className="w-full min-w-0 overflow-x-clip">
+      {/* Navy Catalog Header */}
+      <section className="bg-winbid-navy-gradient text-white border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 font-label text-xs font-bold text-accent uppercase tracking-wider mb-1">
+              <SlidersHorizontal size={13} aria-hidden="true" />
+              Marketplace Catalog
+            </span>
+            <h1 className="font-headline text-2xl sm:text-3xl lg:text-[42px] lg:leading-[48px] font-extrabold tracking-tight text-white">
+              Auctions
+            </h1>
+            <p className="text-sm text-white/75 mt-1">
+              {loading
+                ? 'Loading auctions...'
+                : `Showing ${auctions.length} ${auctions.length === 1 ? 'auction' : 'auctions'}${
+                    query.trim() ? ` matching "${query.trim()}"` : ''
+                  }${sellerId ? ` by seller #${sellerId}` : ''}`}
+            </p>
+          </div>
 
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="font-label text-xs font-semibold text-primary border border-outline-variant bg-surface-container-lowest px-3.5 py-2 rounded hover:border-primary transition-colors cursor-pointer"
-          >
-            Clear All Filters
-          </button>
-        )}
-      </div>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="font-label text-xs font-bold text-navy-deep bg-accent px-4 py-2 rounded-xl hover:bg-accent-hover transition-colors cursor-pointer"
+            >
+              Clear All Filters
+            </button>
+          )}
+        </div>
+      </section>
+
+      <div className="max-w-7xl w-full min-w-0 mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6 sm:gap-8">
 
       {/* Filter & Sort Controls */}
-      <div className="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-md">
-          <div className="md:col-span-5 relative flex items-center bg-surface-container-lowest border border-outline-variant rounded focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
-            <span
-              className="material-symbols-outlined text-on-surface-variant text-[20px] pl-3 pointer-events-none"
+      <div className="w-full min-w-0 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-(--shadow-card) p-3.5 sm:p-5 flex flex-col gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+          <div className="md:col-span-5 relative flex items-center bg-surface border border-outline-variant rounded-xl focus-within:border-primary focus-within:ring-2 focus-within:ring-accent/35">
+            <Search
+              size={18}
+              className="text-on-surface-variant ml-3 shrink-0 pointer-events-none"
               aria-hidden="true"
-            >
-              search
-            </span>
+            />
             <input
               type="search"
               value={query}
               onChange={(e) => updateParam('q', e.target.value, '')}
               placeholder="Filter by title, brand, or description..."
               aria-label="Filter auctions"
-              className="w-full bg-transparent border-0 py-2 pl-2.5 pr-3 text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
+              className="w-full bg-transparent border-0 py-2.5 pl-2.5 pr-3 text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none"
             />
           </div>
 
@@ -125,7 +166,7 @@ function BrowseAuctionsPage() {
             value={selectedCategory}
             onChange={(e) => updateParam('category', e.target.value)}
             aria-label="Filter by category"
-            className="md:col-span-4 bg-surface-container-lowest border border-outline-variant rounded px-3 py-2 text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            className="md:col-span-4 bg-surface border border-outline-variant rounded-xl px-3.5 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-accent/35"
           >
             <option value="all">All Categories</option>
             {CATEGORIES.map((cat) => (
@@ -139,7 +180,7 @@ function BrowseAuctionsPage() {
             value={sortBy}
             onChange={(e) => updateParam('sort', e.target.value, 'ending_soon')}
             aria-label="Sort auctions"
-            className="md:col-span-3 bg-surface-container-lowest border border-outline-variant rounded px-3 py-2 text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            className="md:col-span-3 bg-surface border border-outline-variant rounded-xl px-3.5 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-accent/35"
           >
             <option value="ending_soon">Sort: Ending Soon</option>
             <option value="newest">Sort: Newest</option>
@@ -157,10 +198,10 @@ function BrowseAuctionsPage() {
                 key={filter.value}
                 type="button"
                 onClick={() => updateParam('status', filter.value)}
-                className={`px-3.5 py-1.5 rounded-full font-label text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-4 py-1.5 rounded-full font-label text-xs font-bold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-primary text-on-primary border border-primary'
-                    : 'bg-surface-container-lowest text-on-surface border border-outline-variant hover:border-outline'
+                    ? 'bg-primary text-white border border-primary'
+                    : 'bg-surface text-on-surface border border-outline-variant hover:border-primary/40'
                 }`}
               >
                 {filter.label}
@@ -173,34 +214,32 @@ function BrowseAuctionsPage() {
       {error && (
         <div
           role="alert"
-          className="bg-error-container border border-error/30 text-on-error-container rounded-md p-gutter-md text-xs"
+          className="bg-error-container border border-error/30 text-on-error-container rounded-xl p-4 text-xs"
         >
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="py-section-sm text-center font-mono text-xs text-on-surface-variant">
-          Fetching live auctions from WinBid API...
-        </div>
+        <AuctionGridSkeleton count={6} />
       ) : auctions.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+        <StaggerContainer animateImmediately className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch w-full min-w-0">
           {auctions.map((auction) => (
-            <AuctionCard
-              key={auction.id}
-              auction={{ ...auction, status: auction.displayStatus }}
-            />
+            <StaggerItem key={auction.id} className="w-full min-w-0">
+              <AuctionCard
+                auction={auction}
+                isWatchedInitial={user ? watchedIds.has(auction.id) : false}
+                onWatchlistChange={handleWatchlistChange}
+              />
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerContainer>
       ) : (
-        <div className="bg-surface-container-low border border-outline-variant rounded-md p-gutter-xl text-center flex flex-col items-center gap-3">
-          <span
-            className="material-symbols-outlined text-on-surface-variant text-[36px]"
-            aria-hidden="true"
-          >
-            search_off
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-(--shadow-card) p-12 text-center flex flex-col items-center gap-3">
+          <span className="w-14 h-14 rounded-2xl bg-surface flex items-center justify-center text-on-surface-variant">
+            <SearchX size={28} aria-hidden="true" />
           </span>
-          <h2 className="font-title text-base font-semibold text-on-surface">
+          <h2 className="font-headline text-lg font-bold text-navy-deep">
             No matching auctions found
           </h2>
           <p className="text-xs text-on-surface-variant max-w-md">
@@ -210,13 +249,14 @@ function BrowseAuctionsPage() {
             <button
               type="button"
               onClick={resetFilters}
-              className="bg-primary text-on-primary px-gutter-md py-2 rounded font-label text-xs font-semibold hover:bg-primary-container transition-colors cursor-pointer"
+              className="mt-1 bg-primary text-white px-5 py-2.5 rounded-xl font-label text-xs font-bold hover:bg-navy-deep transition-colors cursor-pointer"
             >
               Reset Filters
             </button>
           )}
         </div>
       )}
+      </div>
     </div>
   )
 }

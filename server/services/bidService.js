@@ -8,10 +8,15 @@ const formatINR = (value) =>
     maximumFractionDigits: 0,
   }).format(Number(value))
 
+const MAX_BID_AMOUNT = 9999999999 // Fits DECIMAL(12, 2) safely
+
 export async function placeBidService({ auctionId, bidderId, amount }) {
   const numericAmount = Number(amount)
   if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
     throw new AppError('Bid amount must be a positive number.', 400)
+  }
+  if (numericAmount > MAX_BID_AMOUNT) {
+    throw new AppError('Bid amount exceeds the maximum allowed limit.', 400)
   }
 
   return sequelize.transaction(async (t) => {

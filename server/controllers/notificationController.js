@@ -1,11 +1,44 @@
-import { Notification } from '../models/index.js'
+import { Auction, AuctionImage, Notification } from '../models/index.js'
 import AppError from '../utils/AppError.js'
 
 export async function getMyNotifications(req, res) {
-  const notifications = await Notification.findAll({
+  const rows = await Notification.findAll({
     where: { userId: req.user.id },
     order: [['createdAt', 'DESC']],
     limit: 50,
+    include: [
+      {
+        model: Auction,
+        as: 'auction',
+        attributes: ['id', 'title', 'status'],
+        required: false,
+        include: [
+          {
+            model: AuctionImage,
+            as: 'images',
+            attributes: ['imageUrl', 'isPrimary', 'displayOrder'],
+            required: false,
+          },
+        ],
+      },
+    ],
+  })
+
+  const notifications = rows.map((row) => {
+    const json = row.toJSON()
+    const imgs = Array.isArray(json.auction?.images) ? json.auction.images : []
+    const primary = imgs.find((i) => i.isPrimary) || imgs[0] || null
+    return {
+      ...json,
+      auction: json.auction
+        ? {
+            id: json.auction.id,
+            title: json.auction.title,
+            status: json.auction.status,
+            thumbnailUrl: primary?.imageUrl || null,
+          }
+        : null,
+    }
   })
 
   const unreadCount = notifications.filter((n) => !n.isRead).length

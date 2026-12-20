@@ -1,5 +1,8 @@
 import express from 'express'
 import cors from 'cors'
+import helmet from 'helmet'
+import { rateLimit } from 'express-rate-limit'
+import { corsOriginValidator } from './utils/cors.js'
 import AppError from './utils/AppError.js'
 import errorHandler from './middleware/errorHandler.js'
 import authRoutes from './routes/authRoutes.js'
@@ -11,25 +14,49 @@ import adminRoutes from './routes/adminRoutes.js'
 
 const app = express()
 
+// Trust first reverse proxy (Railway / Render / nginx) so rate limits use real client IPs
+app.set('trust proxy', 1)
+
+// Security headers (crossOriginResourcePolicy disabled so Cloudinary images load freely)
+app.use(
+  helmet({
+    crossOriginResourcePolicy: false,
+  })
+)
+
 // Global middleware
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: corsOriginValidator,
     credentials: true,
   })
 )
-app.use(express.json())
+app.use(express.json({ limit: '1mb' }))
 
-// Health check endpoint
+// Rate-limit auth endpoints to protect against brute-force attacks
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many authentication attempts. Please try again later.',
+  },
+})
+
+// Health check endpoint (also provides UTC serverTime for countdown sync)
 app.get('/api/health', (req, res) => {
+  const now = new Date().toISOString()
   res.status(200).json({
     success: true,
     message: 'WinBid API is running',
-    timestamp: new Date().toISOString(),
+    timestamp: now,
+    serverTime: now,
   })
 })
 
-app.use('/api/auth', authRoutes)
+app.use('/api/auth', authLimiter, authRoutes)
 app.use('/api/auctions', auctionRoutes)
 app.use('/api/bids', bidRoutes)
 app.use('/api/watchlists', watchlistRoutes)

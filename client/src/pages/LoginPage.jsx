@@ -6,7 +6,16 @@ import { clearAuthError, loginUser } from '../features/authSlice'
 function getDefaultRoute(role) {
   if (role === 'admin') return '/admin/dashboard'
   if (role === 'seller') return '/seller/overview'
-  return '/buyer/dashboard'
+  return '/'
+}
+
+function canUseReturnPath(role, path) {
+  if (typeof path !== 'string' || !path.startsWith('/')) return false
+  if (role === 'buyer' && path.startsWith('/buyer/dashboard')) return false
+  if (path.startsWith('/admin') && role !== 'admin') return false
+  if (path.startsWith('/seller') && role !== 'seller') return false
+  if (path.startsWith('/buyer') && role !== 'buyer') return false
+  return true
 }
 
 function LoginPage() {
@@ -52,8 +61,9 @@ function LoginPage() {
     )
 
     if (loginUser.fulfilled.match(result)) {
-      const target =
-        location.state?.from || getDefaultRoute(result.payload.user.role)
+      const role = result.payload.user.role
+      const from = location.state?.from
+      const target = canUseReturnPath(role, from) ? from : getDefaultRoute(role)
       navigate(target, { replace: true })
     }
   }
@@ -66,8 +76,8 @@ function LoginPage() {
     }`
 
   return (
-    <section className="max-w-md mx-auto px-gutter-md py-section-sm lg:py-section-lg">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+    <section className="min-h-[calc(100vh-120px)] bg-winbid-auth-gradient py-12 lg:py-16 px-4">
+      <div className="max-w-md mx-auto bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-(--shadow-elevated) p-8 flex flex-col gap-6">
         <div className="flex flex-col gap-1">
           <span className="font-label text-xs font-semibold text-primary uppercase tracking-wider">
             Welcome Back

@@ -1,7 +1,9 @@
 import { io } from 'socket.io-client'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
-const SOCKET_URL = API_URL.replace(/\/api\/?$/, '')
+const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '')
+const SOCKET_URL = /^https?:\/\//i.test(API_URL)
+  ? API_URL.replace(/\/api$/i, '')
+  : undefined
 
 let socket = null
 let activeToken = null
@@ -21,6 +23,11 @@ export function connectSocket(token = null) {
   socket = io(SOCKET_URL, {
     auth: token ? { token } : {},
     transports: ['websocket', 'polling'],
+    withCredentials: true,
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    reconnectionDelayMax: 5000,
   })
 
   return socket

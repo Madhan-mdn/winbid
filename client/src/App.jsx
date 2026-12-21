@@ -20,6 +20,7 @@ import CategoriesPage from './pages/CategoriesPage'
 import HowItWorksPage from './pages/HowItWorksPage'
 import BuyerDashboardPage from './pages/BuyerDashboardPage'
 import SellerOverviewPage from './pages/SellerOverviewPage'
+import SellerAuctionsPage from './pages/SellerAuctionsPage'
 import AdminDashboardPage from './pages/AdminDashboardPage'
 import ProfilePage from './pages/ProfilePage'
 import PlaceholderPage from './pages/PlaceholderPage'
@@ -87,7 +88,7 @@ function App() {
           <Route element={<SellerLayout />}>
             <Route path="/seller/overview" element={<SellerOverviewPage />} />
             <Route path="/seller/create-auction" element={<CreateAuctionPage />} />
-            <Route path="/seller/auctions" element={<SellerOverviewPage />} />
+            <Route path="/seller/auctions" element={<SellerAuctionsPage />} />
             <Route path="/seller/auctions/:id/edit" element={<EditAuctionPage />} />
             <Route path="/seller/earnings" element={<SellerEarningsPage />} />
           </Route>

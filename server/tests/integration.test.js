@@ -304,6 +304,38 @@ async function run() {
   assert.equal(searchRes.data.data.auctions[0].id, activeAuction.id)
   pass('GET /api/auctions search/filter returns matching lot and serverTime')
 
+  // Seller /my route order, status filters, and auction ID validation
+  const unauthMy = await apiRequest('/auctions/my')
+  assert.equal(unauthMy.status, 401)
+
+  for (const statusParam of [
+    '',
+    '?status=all&limit=50',
+    '?status=live',
+    '?status=active',
+    '?status=upcoming',
+    '?status=completed',
+    '?status=cancelled',
+  ]) {
+    const myRes = await apiRequest(`/auctions/my${statusParam}`, { token: sellerToken })
+    assert.equal(myRes.status, 200)
+    assert.ok(Array.isArray(myRes.data.data.auctions))
+    assert.ok(myRes.data.data.stats)
+  }
+
+  const invalidMyStatus = await apiRequest('/auctions/my?status=invalid_status', { token: sellerToken })
+  assert.equal(invalidMyStatus.status, 400)
+  assert.equal(invalidMyStatus.data.message, 'Invalid status filter.')
+
+  const validById = await apiRequest(`/auctions/${activeAuction.id}`)
+  assert.equal(validById.status, 200)
+  assert.equal(validById.data.data.auction.id, activeAuction.id)
+
+  const invalidById = await apiRequest('/auctions/invalid-id')
+  assert.equal(invalidById.status, 400)
+  assert.equal(invalidById.data.message, 'Invalid auction ID.')
+  pass('GET /api/auctions/my status filters and /:id validation verified without route conflict')
+
   // Validation on PATCH
   const badPatch = await apiRequest(`/auctions/${cancelableAuction.id}`, {
     method: 'PATCH',

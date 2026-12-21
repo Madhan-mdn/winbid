@@ -28,7 +28,8 @@ const DEFAULT_STATS = {
   completedSales: 0,
 }
 
-function SellerOverviewPage() {
+function SellerOverviewPage({ mode = 'overview' }) {
+  const isAuctionsPage = mode === 'auctions'
   const user = useSelector((state) => state.auth.user)
   const token = useSelector((state) => state.auth.token)
   const [listings, setListings] = useState([])
@@ -133,13 +134,15 @@ function SellerOverviewPage() {
       <div className="rounded-2xl bg-winbid-navy-gradient text-white p-6 lg:p-8 shadow-(--shadow-elevated) flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="block font-label text-xs font-bold text-accent uppercase tracking-wider mb-1">
-            Seller Workspace
+            {isAuctionsPage ? 'Seller Inventory' : 'Seller Workspace'}
           </span>
           <h1 className="font-headline text-3xl lg:text-[36px] font-extrabold tracking-tight text-white">
-            Seller Overview
+            {isAuctionsPage ? 'Seller Auctions' : 'Seller Overview'}
           </h1>
           <p className="text-sm text-white/75 mt-1">
-            Monitor active lots, incoming bids, and completed sales across your listings.
+            {isAuctionsPage
+              ? 'Filter, inspect, edit, and manage all of your auction listings.'
+              : 'Monitor active lots, incoming bids, and completed sales across your listings.'}
           </p>
         </div>
 
@@ -158,24 +161,26 @@ function SellerOverviewPage() {
         </div>
       )}
 
-      <StaggerContainer animateImmediately className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-        <StaggerItem>
-          <StatCard label="Live Auctions" value={stats.liveCount} tone="primary" hint="Open for bids" />
-        </StaggerItem>
-        <StaggerItem>
-          <StatCard label="Total Bids" value={stats.totalBids} hint={`Across ${stats.totalListings} listings`} />
-        </StaggerItem>
-        <StaggerItem>
-          <StatCard label="Completed Sales" value={formatINR(stats.completedSales)} hint="Winning bid total" />
-        </StaggerItem>
-        <StaggerItem>
-          <StatCard
-            label="Upcoming"
-            value={stats.upcomingCount}
-            hint="Scheduled to open"
-          />
-        </StaggerItem>
-      </StaggerContainer>
+      {!isAuctionsPage && (
+        <StaggerContainer animateImmediately className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          <StaggerItem>
+            <StatCard label="Live Auctions" value={stats.liveCount} tone="primary" hint="Open for bids" />
+          </StaggerItem>
+          <StaggerItem>
+            <StatCard label="Total Bids" value={stats.totalBids} hint={`Across ${stats.totalListings} listings`} />
+          </StaggerItem>
+          <StaggerItem>
+            <StatCard label="Completed Sales" value={formatINR(stats.completedSales)} hint="Winning bid total" />
+          </StaggerItem>
+          <StaggerItem>
+            <StatCard
+              label="Upcoming"
+              value={stats.upcomingCount}
+              hint="Scheduled to open"
+            />
+          </StaggerItem>
+        </StaggerContainer>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter listings by status">

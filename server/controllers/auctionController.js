@@ -7,7 +7,7 @@ import {
   sequelize,
 } from '../models/index.js'
 import { deleteImage, uploadImageBuffer } from '../services/cloudinaryService.js'
-import { emitAuctionEnded } from '../sockets/socket.js'
+import { emitAdminAuctionCreated, emitAdminAuctionEnded, emitAuctionEnded } from '../sockets/socket.js'
 import AppError from '../utils/AppError.js'
 
 const SORT_MAP = {
@@ -423,6 +423,24 @@ export async function createAuction(req, res) {
     throw error
   }
 
+  // Notify connected admins only after MySQL transaction commits
+  const json = createdAuction.toJSON()
+  emitAdminAuctionCreated({
+    ...json,
+    startingPrice: Number(json.startingPrice),
+    minBidIncrement: Number(json.minBidIncrement),
+    currentHighestBid:
+      json.currentHighestBid !== null ? Number(json.currentHighestBid) : null,
+    images: Array.isArray(json.images)
+      ? json.images.map(({ id, imageUrl, displayOrder, isPrimary }) => ({
+          id,
+          imageUrl,
+          displayOrder,
+          isPrimary,
+        }))
+      : [],
+  })
+
   res.status(201).json({
     success: true,
     message: 'Auction created successfully.',
@@ -587,12 +605,14 @@ export async function cancelAuction(req, res) {
   auction.status = 'cancelled'
   await auction.save()
 
-  emitAuctionEnded(auction.id, {
+  const endedPayload = {
     auctionId: auction.id,
     status: 'cancelled',
     winner: null,
     finalBid: null,
-  })
+  }
+  emitAuctionEnded(auction.id, endedPayload)
+  emitAdminAuctionEnded(endedPayload)
 
   res.status(200).json({
     success: true,

@@ -46,7 +46,12 @@ function NotificationDropdown() {
   const [isOpen, setIsOpen] = useState(false)
   const [notifications, setNotifications] = useState([])
   const [loaded, setLoaded] = useState(false)
+  const [mobileTop, setMobileTop] = useState(72)
+  const [isMobileViewport, setIsMobileViewport] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 640
+  )
   const wrapperRef = useRef(null)
+  const bellButtonRef = useRef(null)
 
   useEffect(() => {
     if (!user || !token) return undefined
@@ -95,6 +100,27 @@ function NotificationDropdown() {
     }
   }, [])
 
+  useEffect(() => {
+    const syncLayout = () => {
+      const mobile = window.innerWidth < 640
+      setIsMobileViewport(mobile)
+      if (mobile && isOpen && bellButtonRef.current) {
+        const rect = bellButtonRef.current.getBoundingClientRect()
+        setMobileTop(Math.round(rect.bottom + 8))
+      }
+    }
+
+    syncLayout()
+    window.addEventListener('resize', syncLayout)
+    if (isOpen) {
+      window.addEventListener('scroll', syncLayout, { passive: true })
+    }
+    return () => {
+      window.removeEventListener('resize', syncLayout)
+      window.removeEventListener('scroll', syncLayout)
+    }
+  }, [isOpen])
+
   if (!user) return null
 
   const unreadCount = notifications.filter((n) => !n.isRead).length
@@ -135,11 +161,20 @@ function NotificationDropdown() {
   const viewAllHref =
     user.role === 'seller' ? '/seller/earnings' : '/buyer/dashboard?tab=notifications'
 
+  const handleToggle = () => {
+    if (!isOpen && bellButtonRef.current && window.innerWidth < 640) {
+      const rect = bellButtonRef.current.getBoundingClientRect()
+      setMobileTop(Math.round(rect.bottom + 8))
+    }
+    setIsOpen((prev) => !prev)
+  }
+
   return (
     <div ref={wrapperRef} className="relative">
       <button
+        ref={bellButtonRef}
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={handleToggle}
         aria-haspopup="true"
         aria-expanded={isOpen}
         aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
@@ -165,15 +200,16 @@ function NotificationDropdown() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.96 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
-            className="absolute right-0 mt-2.5 w-[340px] sm:w-[380px] max-w-[calc(100vw-2rem)] bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-(--shadow-elevated) overflow-hidden z-50"
+            style={isMobileViewport ? { top: `${mobileTop}px` } : undefined}
+            className="fixed left-3 right-3 sm:left-auto sm:right-0 sm:absolute sm:top-auto sm:mt-2.5 sm:w-[380px] bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-(--shadow-elevated) overflow-hidden z-50"
           >
             {/* Header */}
-            <div className="bg-winbid-navy-gradient text-white px-4 py-3 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Bell size={15} className="text-accent" aria-hidden="true" />
-                <span className="font-headline text-sm font-bold">Notifications</span>
+            <div className="bg-winbid-navy-gradient text-white px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Bell size={15} className="text-accent shrink-0" aria-hidden="true" />
+                <span className="font-headline text-sm font-bold truncate">Notifications</span>
                 {unreadCount > 0 && (
-                  <span className="font-numeric text-[10px] font-extrabold bg-accent text-navy-deep px-2 py-0.5 rounded-full">
+                  <span className="font-numeric text-[10px] font-extrabold bg-accent text-navy-deep px-2 py-0.5 rounded-full shrink-0">
                     {unreadCount} new
                   </span>
                 )}
@@ -183,7 +219,7 @@ function NotificationDropdown() {
                 <button
                   type="button"
                   onClick={handleMarkAll}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent hover:text-white transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent hover:text-white transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <CheckCheck size={13} aria-hidden="true" />
                   <span>Mark all read</span>
@@ -192,7 +228,7 @@ function NotificationDropdown() {
             </div>
 
             {/* List */}
-            <div className="max-h-[360px] overflow-y-auto divide-y divide-outline-variant">
+            <div className="max-h-[min(360px,calc(100dvh-10rem))] overflow-y-auto overscroll-contain divide-y divide-outline-variant">
               {!loaded ? (
                 <div className="p-6 text-center text-xs text-on-surface-variant">
                   Loading notifications...

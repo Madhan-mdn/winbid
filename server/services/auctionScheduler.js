@@ -1,6 +1,6 @@
 import { Op } from 'sequelize'
 import { Auction, Bid, Notification, User, sequelize } from '../models/index.js'
-import { emitAuctionEnded, emitUserNotification } from '../sockets/socket.js'
+import { emitAdminAuctionEnded, emitAuctionEnded, emitUserNotification } from '../sockets/socket.js'
 
 const CHECK_INTERVAL_MS = 15 * 1000
 
@@ -93,12 +93,14 @@ export async function processAuctionLifecycle() {
 
       // Emit real-time events ONLY after DB transaction commits
       if (result) {
-        emitAuctionEnded(result.auctionId, {
+        const endedPayload = {
           auctionId: result.auctionId,
           status: 'completed',
           winner: result.winner,
           finalBid: result.finalBid,
-        })
+        }
+        emitAuctionEnded(result.auctionId, endedPayload)
+        emitAdminAuctionEnded(endedPayload)
 
         if (result.winner && result.winnerNotification) {
           emitUserNotification(result.winner.id, result.winnerNotification)

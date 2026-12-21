@@ -518,3 +518,19 @@ const imageY = useTransform(scrollYProgress, [0, 1], [0, 26])
 
 ### 6. Production Error Logging vs. Client Redaction
 - `errorHandler.js` now logs **all** `5xx` crashes on the server (even in production so Railway captures stack traces) while returning a generic safe message to end users—preventing internal database or file-path leaks.
+
+---
+
+## 22. Admin Live Updates, Clean Form Initialization & Mobile Popovers
+
+### 1. Role-Scoped Socket.IO Admin Room (`admins`)
+- Only verified, active admins (`socket.user?.role === 'admin'`) join the `'admins'` Socket.IO room during handshake.
+- `createAuction` emits `auction:created` to `'admins'` **only after** the MySQL transaction commits, stripping internal fields (`publicId`) and sensitive seller fields (`email`/`phone`).
+- `AdminDashboardPage` deduplicates incoming items by `id` (`!prev.some(item => item.id === newAuction.id)`), updates KPI counters atomically, and silently refreshes stats/lists on socket reconnection.
+
+### 2. Avoiding Hardcoded Sample State in Forms (`CreateAuctionPage.jsx`)
+- Initializing `CreateAuctionPage` with `createInitialFormState()` guarantees every new auction form opens with empty product inputs, placeholder selects (`""`), and zero preloaded images, while `EditAuctionPage` remains cleanly isolated for editing existing listings.
+
+### 3. Fixing Off-Screen Mobile Dropdowns (`NotificationDropdown.jsx`)
+- When a bell icon sits to the left of a mobile hamburger button, `absolute right-0` anchors the popup ~62px from the screen edge—pushing a `340px` panel off the **left** edge of a `375px` or `320px` phone.
+- Using `fixed left-3 right-3` below `640px` (with `top` measured from `bellButtonRef.getBoundingClientRect().bottom + 8`) and `sm:absolute sm:right-0 sm:w-[380px]` on desktop keeps the popup symmetrically centered within `12px` mobile gutters while `overscroll-contain` prevents background page scrolling.

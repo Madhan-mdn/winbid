@@ -15,18 +15,21 @@ function toDateTimeLocal(hoursFromNow) {
   return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16)
 }
 
+function createInitialFormState() {
+  return {
+    title: '',
+    description: '',
+    category: '',
+    itemCondition: '',
+    startingPrice: '',
+    minBidIncrement: '',
+    startTime: toDateTimeLocal(0),
+    endTime: '',
+  }
+}
+
 function CreateAuctionPage() {
-  const [formData, setFormData] = useState(() => ({
-    title: 'Apple MacBook Pro 14" M3 Pro (18GB / 512GB)',
-    description:
-      'Space Black finish with 14 battery cycles, original MagSafe 3 charger, and retail box. Screen and chassis have no visible marks.',
-    category: CATEGORIES[0].name,
-    itemCondition: 'Like New',
-    startingPrice: '125000',
-    minBidIncrement: '2500',
-    startTime: toDateTimeLocal(24),
-    endTime: toDateTimeLocal(144),
-  }))
+  const [formData, setFormData] = useState(createInitialFormState)
 
   const [images, setImages] = useState([])
   const [uploadError, setUploadError] = useState('')

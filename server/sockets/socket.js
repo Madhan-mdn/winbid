@@ -43,6 +43,11 @@ export function initSocket(httpServer) {
       socket.join(`user_${socket.user.id}`)
     }
 
+    // Join verified active admins into the real-time admin dashboard room
+    if (socket.user?.role === 'admin') {
+      socket.join('admins')
+    }
+
     socket.on('join:auction', (auctionId) => {
       const id = Number(auctionId)
       if (Number.isInteger(id) && id > 0) {
@@ -83,4 +88,14 @@ export function emitUserNotification(userId, notification) {
 export function emitGlobalBidActivity(payload) {
   if (!ioInstance || !payload) return
   ioInstance.emit('activity:bid', payload)
+}
+
+export function emitAdminAuctionCreated(auction) {
+  if (!ioInstance || !auction) return
+  ioInstance.to('admins').emit('auction:created', auction)
+}
+
+export function emitAdminAuctionEnded(payload) {
+  if (!ioInstance || !payload) return
+  ioInstance.to('admins').emit('auction:ended', payload)
 }

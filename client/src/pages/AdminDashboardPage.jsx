@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useSelector } from 'react-redux'
 import PageHeaderBanner from '../components/PageHeaderBanner'
 import StatCard from '../components/StatCard'
 import StatusBadge from '../components/StatusBadge'
 import { StaggerContainer, StaggerItem } from '../components/motion/MotionPrimitives'
+import { connectSocket } from '../services/socket'
 import {
   cancelAdminAuction,
   fetchAdminAuctions,
@@ -13,6 +15,7 @@ import {
 import { formatINR } from '../utils/formatCurrency'
 
 function AdminDashboardPage() {
+  const token = useSelector((state) => state.auth.token)
   const [activeTab, setActiveTab] = useState('users')
   const [stats, setStats] = useState({
     totalUsers: 0,
@@ -24,6 +27,7 @@ function AdminDashboardPage() {
   const [auctions, setAuctions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const hasConnectedOnceRef = useRef(false)
 
   useEffect(() => {
     let isCurrent = true
@@ -55,6 +59,104 @@ function AdminDashboardPage() {
       isCurrent = false
     }
   }, [])
+
+  // Real-time Socket.IO subscription for newly created / ended auctions
+  useEffect(() => {
+    if (!token) return undefined
+    let isMounted = true
+    const socket = connectSocket(token)
+
+    const syncInBackground = async () => {
+      try {
+        const [statsData, usersData, auctionsData] = await Promise.all([
+          fetchAdminStats(),
+          fetchAdminUsers(),
+          fetchAdminAuctions(),
+        ])
+        if (!isMounted) return
+        setStats(statsData)
+        setUsers(usersData)
+        setAuctions(auctionsData)
+      } catch {
+        // Keep current visible dashboard data if silent resync fails
+      }
+    }
+
+    const handleConnect = () => {
+      if (hasConnectedOnceRef.current) {
+        syncInBackground()
+      }
+      hasConnectedOnceRef.current = true
+    }
+
+    const handleAuctionCreated = (newAuction) => {
+      if (!newAuction?.id) return
+
+      setAuctions((prev) => {
+        if (prev.some((item) => item.id === newAuction.id)) {
+          return prev
+        }
+        setStats((prevStats) => ({
+          ...prevStats,
+          totalAuctions: prevStats.totalAuctions + 1,
+          activeAuctions:
+            newAuction.status === 'active'
+              ? prevStats.activeAuctions + 1
+              : prevStats.activeAuctions,
+        }))
+        return [newAuction, ...prev]
+      })
+    }
+
+    const handleAuctionEnded = (payload) => {
+      if (!payload?.auctionId) return
+
+      setAuctions((prev) => {
+        const target = prev.find((item) => item.id === payload.auctionId)
+        if (!target || target.status === payload.status) return prev
+
+        setStats((prevStats) => ({
+          ...prevStats,
+          activeAuctions:
+            target.status === 'active'
+              ? Math.max(0, prevStats.activeAuctions - 1)
+              : prevStats.activeAuctions,
+          completedAuctions:
+            payload.status === 'completed'
+              ? prevStats.completedAuctions + 1
+              : prevStats.completedAuctions,
+        }))
+
+        return prev.map((item) =>
+          item.id === payload.auctionId
+            ? {
+                ...item,
+                status: payload.status || item.status,
+                winner: payload.winner ?? item.winner,
+                currentHighestBid:
+                  payload.finalBid !== null && payload.finalBid !== undefined
+                    ? Number(payload.finalBid)
+                    : item.currentHighestBid,
+              }
+            : item
+        )
+      })
+    }
+
+    if (socket.connected) {
+      handleConnect()
+    }
+    socket.on('connect', handleConnect)
+    socket.on('auction:created', handleAuctionCreated)
+    socket.on('auction:ended', handleAuctionEnded)
+
+    return () => {
+      isMounted = false
+      socket.off('connect', handleConnect)
+      socket.off('auction:created', handleAuctionCreated)
+      socket.off('auction:ended', handleAuctionEnded)
+    }
+  }, [token])
 
   const handleToggleUser = async (userId) => {
     try {

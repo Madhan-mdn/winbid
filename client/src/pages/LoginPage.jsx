@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
+import { Eye, EyeOff } from 'lucide-react'
 import { clearAuthError, loginUser } from '../features/authSlice'
 
 function getDefaultRoute(role) {
@@ -144,11 +145,9 @@ function LoginPage() {
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-2 inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:text-on-surface cursor-pointer"
+                className="absolute right-2 inline-flex items-center justify-center w-8 h-8 rounded text-navy-deep/70 hover:text-navy-deep cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  {showPassword ? 'visibility_off' : 'visibility'}
-                </span>
+                {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
               </button>
             </div>
             {errors.password && (

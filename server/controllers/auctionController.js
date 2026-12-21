@@ -13,8 +13,26 @@ import AppError from '../utils/AppError.js'
 const SORT_MAP = {
   ending_soon: [['endTime', 'ASC']],
   newest: [['createdAt', 'DESC']],
-  price_low: [[sequelize.literal('COALESCE(current_highest_bid, starting_price)'), 'ASC']],
-  price_high: [[sequelize.literal('COALESCE(current_highest_bid, starting_price)'), 'DESC']],
+  price_low: [
+    [
+      sequelize.fn(
+        'COALESCE',
+        sequelize.col('Auction.current_highest_bid'),
+        sequelize.col('Auction.starting_price')
+      ),
+      'ASC',
+    ],
+  ],
+  price_high: [
+    [
+      sequelize.fn(
+        'COALESCE',
+        sequelize.col('Auction.current_highest_bid'),
+        sequelize.col('Auction.starting_price')
+      ),
+      'DESC',
+    ],
+  ],
   most_bids: [['bidCount', 'DESC']],
 }
 
@@ -140,7 +158,8 @@ export async function listAuctions(req, res) {
         model: AuctionImage,
         as: 'images',
         attributes: ['id', 'imageUrl', 'displayOrder', 'isPrimary'],
-        required: false,
+        separate: true,
+        order: [['displayOrder', 'ASC']],
       },
       {
         model: User,

@@ -28,7 +28,7 @@ function BackToTop() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 16, scale: 0.9 }}
           transition={{ duration: 0.2 }}
-          className="fixed bottom-6 left-6 z-40 w-11 h-11 rounded-full bg-navy-deep text-white border border-white/15 shadow-(--shadow-elevated) flex items-center justify-center hover:bg-accent hover:text-navy-deep transition-colors cursor-pointer"
+          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-navy-deep/95 text-white border border-white/15 shadow-(--shadow-elevated) flex items-center justify-center hover:bg-accent hover:text-navy-deep transition-colors cursor-pointer"
         >
           <ArrowUp size={18} strokeWidth={2.4} aria-hidden="true" />
         </motion.button>

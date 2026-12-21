@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { AnimatePresence, motion } from 'motion/react'
 import {
+  ArrowLeftRight,
   Bookmark,
   ChevronDown,
   Gavel,
   LayoutDashboard,
   LogOut,
-  ShieldCheck,
   Store,
   UserCircle2,
 } from 'lucide-react'
@@ -29,6 +29,7 @@ function AccountMenu({ variant = 'dark' }) {
   const user = useSelector((state) => state.auth.user)
   const dispatch = useDispatch()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef(null)
   const isDarkBg = variant === 'dark'
@@ -67,6 +68,8 @@ function AccountMenu({ variant = 'dark' }) {
 
   const isAdmin = user.role === 'admin'
   const isSeller = user.role === 'seller'
+  const hasSellerAccess = isSeller || isAdmin
+  const isInSellerView = pathname.startsWith('/seller')
   const primaryDashboard =
     isAdmin
       ? '/admin/dashboard'
@@ -167,27 +170,24 @@ function AccountMenu({ variant = 'dark' }) {
                 <span>Watchlist</span>
               </Link>
 
-              {isAdmin && (
+              {hasSellerAccess && (
                 <Link
-                  to="/seller/overview"
+                  to={isInSellerView ? '/' : '/seller/overview'}
                   role="menuitem"
                   onClick={closeMenu}
-                  className="flex items-center gap-2.5 px-4 py-2 text-sm text-on-surface hover:bg-surface transition-colors"
+                  className="flex items-center gap-2.5 px-4 py-2 text-sm font-medium text-on-surface hover:bg-surface transition-colors"
                 >
-                  <Store size={15} className="text-accent-hover" aria-hidden="true" />
-                  <span>Seller View</span>
-                </Link>
-              )}
-
-              {isSeller && (
-                <Link
-                  to="/buyer/dashboard"
-                  role="menuitem"
-                  onClick={closeMenu}
-                  className="flex items-center gap-2.5 px-4 py-2 text-sm text-on-surface hover:bg-surface transition-colors"
-                >
-                  <ShieldCheck size={15} className="text-accent-hover" aria-hidden="true" />
-                  <span>Buyer View</span>
+                  {isInSellerView ? (
+                    <>
+                      <ArrowLeftRight size={15} className="text-accent-hover" aria-hidden="true" />
+                      <span>Switch to Buyer View</span>
+                    </>
+                  ) : (
+                    <>
+                      <Store size={15} className="text-accent-hover" aria-hidden="true" />
+                      <span>Switch to Seller View</span>
+                    </>
+                  )}
                 </Link>
               )}
             </div>

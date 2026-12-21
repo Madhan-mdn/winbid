@@ -133,7 +133,7 @@ function SellerNavbar() {
                   <span>My Profile</span>
                 </Link>
                 <Link
-                  to="/buyer/dashboard"
+                  to="/"
                   onClick={closeMobileMenu}
                   className="flex items-center gap-2.5 px-3.5 py-2 text-sm text-white/80 hover:text-white"
                 >

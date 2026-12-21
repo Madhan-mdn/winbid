@@ -274,6 +274,15 @@ function Navbar() {
                     >
                       Watchlist
                     </NavLink>
+                    {(user.role === 'seller' || user.role === 'admin') && (
+                      <NavLink
+                        to="/seller/overview"
+                        onClick={closeMobileMenu}
+                        className="px-3.5 py-2.5 rounded-lg font-label text-sm font-semibold text-accent hover:bg-white/10"
+                      >
+                        Switch to Seller View
+                      </NavLink>
+                    )}
                   </>
                 )}
               </nav>

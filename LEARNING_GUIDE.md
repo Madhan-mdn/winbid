@@ -534,3 +534,29 @@ const imageY = useTransform(scrollYProgress, [0, 1], [0, 26])
 ### 3. Fixing Off-Screen Mobile Dropdowns (`NotificationDropdown.jsx`)
 - When a bell icon sits to the left of a mobile hamburger button, `absolute right-0` anchors the popup ~62px from the screen edge—pushing a `340px` panel off the **left** edge of a `375px` or `320px` phone.
 - Using `fixed left-3 right-3` below `640px` (with `top` measured from `bellButtonRef.getBoundingClientRect().bottom + 8`) and `sm:absolute sm:right-0 sm:w-[380px]` on desktop keeps the popup symmetrically centered within `12px` mobile gutters while `overscroll-contain` prevents background page scrolling.
+
+## 23. Multi-Orientation Product Image Fitting (`object-contain` + Fixed Aspect Frames)
+
+### 1. Why `object-cover` Caused Cropping & Visual Imbalance
+- `AuctionCard`, `HeroFeaturedAuction`, `HomePage` spotlight/side cards, and `ProductImageMagnifier` used `w-full h-full object-cover` inside fixed `aspect-[16/10]` / `aspect-[4/3]` frames.
+- While `object-cover` fills the box edge-to-edge for `4:3` photos, **landscape** (`16:9` / ultra-wide) and **portrait** (`1080×1919` / `9:16`) product photos are zoomed and cropped heavily, hiding important product details.
+
+### 2. Solution: Fixed Aspect Ratio + `object-contain object-center`
+- Keeping the container's fixed responsive aspect ratio (`aspect-[16/10] sm:aspect-[4/3]` on cards, `aspect-[4/3]` on detail gallery & thumbnails) guarantees **identical card dimensions** across every listing regardless of image orientation.
+- Switching `<img>` from `object-cover` to `w-full h-full object-contain object-center p-2` (with a clean `bg-surface-container-low` / `bg-navy-deep` backdrop) ensures **100% of the image**—landscape, portrait, or square—renders centered, unstretched, and uncropped without expanding card height or width.
+- On the backend (`server/services/cloudinaryService.js`), `cloudinary.uploader.upload_stream` stores the original image without forced aspect-ratio cropping.
+
+## 24. Bidirectional Buyer View ↔ Seller View Switching
+
+### 1. URL-Driven Active View State (`useLocation`)
+- `AccountMenu` determines the active workspace directly from the URL via `useLocation()`:
+  ```js
+  const isInSellerView = pathname.startsWith('/seller')
+  const hasSellerAccess = user.role === 'seller' || user.role === 'admin'
+  ```
+- Deriving view state from `pathname` (instead of a separate local state variable) ensures the toggle label and target route stay accurate across browser back/forward navigation and full page reloads (`F5`).
+
+### 2. Switching Without Modifying Backend Role or Session
+- **In Seller View (`/seller/*`):** `AccountMenu` and `SellerNavbar` mobile drawer display **"Switch to Buyer View"** → navigates to `/` (buyer homepage with `Navbar`).
+- **In Buyer View (`/` / `/auctions` / `/buyer/dashboard`):** `AccountMenu` and `Navbar` mobile drawer display **"Switch to Seller View"** → navigates to `/seller/overview` (Seller Dashboard with `SellerNavbar`).
+- **Authorization Safety:** Switching views only changes the frontend route/layout. The user's JWT, `user.role`, and backend `authorizeRoles('seller', 'admin')` checks remain unchanged; ordinary `buyer` accounts never see the seller switch option and are blocked by `ProtectedRoute` and backend middleware.

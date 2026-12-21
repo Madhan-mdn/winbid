@@ -167,7 +167,7 @@ function AuctionCard({
               <img
                 src={imageUrl}
                 alt={title || 'Auction item preview'}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain object-center p-2"
               />
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-on-surface-variant">
@@ -182,7 +182,7 @@ function AuctionCard({
                   src={imageUrl}
                   alt={title || 'Auction item preview'}
                   loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-500 [@media(hover:hover)]:group-hover:scale-105"
+                  className="w-full h-full object-contain object-center p-2 transition-transform duration-500 [@media(hover:hover)]:group-hover:scale-105"
                 />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-on-surface-variant">

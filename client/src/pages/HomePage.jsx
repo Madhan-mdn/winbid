@@ -321,7 +321,7 @@ function HomePage() {
                       src={recentSpotlight.imageUrl}
                       alt={recentSpotlight.title}
                       loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-500 [@media(hover:hover)]:group-hover:scale-105"
+                      className="w-full h-full object-contain object-center p-2 transition-transform duration-500 [@media(hover:hover)]:group-hover:scale-105"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-on-surface-variant">
@@ -387,7 +387,7 @@ function HomePage() {
                             src={item.imageUrl}
                             alt={item.title}
                             loading="lazy"
-                            className="w-full h-full object-cover transition-transform duration-300 [@media(hover:hover)]:group-hover:scale-105"
+                            className="w-full h-full object-contain object-center p-1 transition-transform duration-300 [@media(hover:hover)]:group-hover:scale-105"
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-on-surface-variant">
@@ -637,11 +637,11 @@ function HomePage() {
               </p>
             </div>
             <Link
-              to="/seller/create-auction"
+              to="/auctions"
               className="inline-flex items-center gap-2 bg-accent text-navy-deep px-6 py-3 rounded-xl font-label text-sm font-bold hover:bg-accent-hover transition-colors shrink-0"
             >
               <Gavel size={17} aria-hidden="true" />
-              <span>Create an Auction</span>
+              <span>Explore Live Auctions</span>
             </Link>
           </Reveal>
         </div>

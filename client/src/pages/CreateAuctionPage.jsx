@@ -288,11 +288,11 @@ function CreateAuctionPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="grid grid-cols-12 gap-gutter-xl items-start">
+      <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
         {/* Left 8 Columns: Multi-Section Form */}
-        <div className="col-span-12 lg:col-span-8 flex flex-col gap-gutter-lg">
+        <div className="col-span-1 lg:col-span-8 min-w-0 flex flex-col gap-gutter-lg">
           {/* Section 1: Product Information */}
-          <section className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <section className="min-w-0 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
             <div className="border-b border-outline-variant pb-gutter-sm">
               <h2 className="font-headline text-lg font-semibold text-on-surface">
                 1. Product Information
@@ -399,7 +399,7 @@ function CreateAuctionPage() {
           </section>
 
           {/* Section 2: Product Photography */}
-          <section className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <section className="min-w-0 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
             <div className="border-b border-outline-variant pb-gutter-sm flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-headline text-lg font-semibold text-on-surface">
@@ -470,7 +470,7 @@ function CreateAuctionPage() {
                   <img
                     src={img.previewUrl}
                     alt={`Product upload ${index + 1}`}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain object-center p-1"
                   />
                   {index === 0 && (
                     <span className="absolute top-2 left-2 bg-surface text-on-surface border border-outline-variant px-2 py-0.5 rounded font-label text-[11px] font-semibold">
@@ -502,7 +502,7 @@ function CreateAuctionPage() {
           </section>
 
           {/* Section 3: Pricing & Schedule */}
-          <section className="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <section className="min-w-0 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
             <div className="border-b border-outline-variant pb-gutter-sm">
               <h2 className="font-headline text-lg font-semibold text-on-surface">
                 3. Pricing &amp; Schedule
@@ -562,8 +562,8 @@ function CreateAuctionPage() {
               </label>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-              <label className="flex flex-col gap-1.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md min-w-0">
+              <label className="flex flex-col gap-1.5 min-w-0">
                 <span className="font-label text-xs font-semibold text-on-surface">
                   Auction start date &amp; time <span className="text-error">*</span>
                 </span>
@@ -573,7 +573,7 @@ function CreateAuctionPage() {
                   value={formData.startTime}
                   onChange={handleChange}
                   aria-invalid={Boolean(errors.startTime)}
-                  className={`${inputClass(Boolean(errors.startTime))} font-mono tabular-nums`}
+                  className={`${inputClass(Boolean(errors.startTime))} min-w-0 max-w-full font-mono tabular-nums`}
                 />
                 {errors.startTime && (
                   <span role="alert" className="text-xs text-error">
@@ -582,7 +582,7 @@ function CreateAuctionPage() {
                 )}
               </label>
 
-              <label className="flex flex-col gap-1.5">
+              <label className="flex flex-col gap-1.5 min-w-0">
                 <span className="font-label text-xs font-semibold text-on-surface">
                   Auction end date &amp; time <span className="text-error">*</span>
                 </span>
@@ -592,7 +592,7 @@ function CreateAuctionPage() {
                   value={formData.endTime}
                   onChange={handleChange}
                   aria-invalid={Boolean(errors.endTime)}
-                  className={`${inputClass(Boolean(errors.endTime))} font-mono tabular-nums`}
+                  className={`${inputClass(Boolean(errors.endTime))} min-w-0 max-w-full font-mono tabular-nums`}
                 />
                 {errors.endTime && (
                   <span role="alert" className="text-xs text-error">
@@ -625,7 +625,7 @@ function CreateAuctionPage() {
         </div>
 
         {/* Right 4 Columns: Sticky Live Marketplace Card Preview */}
-        <aside className="col-span-12 lg:col-span-4 lg:sticky lg:top-28">
+        <aside className="col-span-1 lg:col-span-4 min-w-0 lg:sticky lg:top-28">
           <div className="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
             <div className="flex items-center justify-between">
               <span className="font-label text-xs font-semibold text-on-surface-variant uppercase tracking-wider">

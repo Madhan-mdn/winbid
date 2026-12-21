@@ -464,7 +464,7 @@ function AuctionDetailContent({ initialAuction }) {
                       aria-selected={isActive}
                       aria-label={`View image ${index + 1}`}
                       onClick={() => setActiveImageIndex(index)}
-                      className={`aspect-[4/3] rounded-xl border-2 overflow-hidden cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      className={`aspect-[4/3] rounded-xl border-2 bg-surface-container-low overflow-hidden cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         isActive
                           ? 'border-accent ring-2 ring-accent/30 shadow-sm scale-[1.02]'
                           : 'border-outline-variant opacity-80 hover:opacity-100 hover:border-primary/50'
@@ -473,7 +473,7 @@ function AuctionDetailContent({ initialAuction }) {
                       <img
                         src={img.imageUrl}
                         alt={`${auction.title} thumbnail ${index + 1}`}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain object-center p-1"
                       />
                     </button>
                   )

@@ -44,7 +44,7 @@ function ProductImageMagnifier({ imageUrl, alt, badge = null }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0.25 }}
               transition={{ duration: 0.22 }}
-              className="w-full h-full object-cover select-none"
+              className="w-full h-full object-contain object-center p-2 select-none"
               draggable={false}
             />
           </AnimatePresence>

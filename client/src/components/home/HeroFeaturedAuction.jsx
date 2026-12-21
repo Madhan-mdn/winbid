@@ -247,7 +247,7 @@ function HeroFeaturedAuction({ auctions = [], loading = false }) {
                       animate={{ opacity: 1, clipPath: 'inset(0% 0% 0% 0%)', scale: 1 }}
                       exit={{ opacity: 0.2 }}
                       transition={{ duration: 0.55, ease: WINBID_EASE }}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain object-center p-2"
                     />
                   </AnimatePresence>
                 ) : (

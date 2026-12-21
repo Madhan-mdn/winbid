@@ -45,11 +45,21 @@ const authLimiter = rateLimit({
   },
 })
 
-// Health check endpoint (also provides UTC serverTime for countdown sync)
+// Health check endpoint (also provides UTC serverTime and safe build identifier)
 app.get('/api/health', (req, res) => {
   const now = new Date().toISOString()
+  const commitSha =
+    process.env.RAILWAY_GIT_COMMIT_SHA ||
+    process.env.GIT_COMMIT_SHA ||
+    null
+
   res.status(200).json({
     success: true,
+    service: 'winbid-api',
+    status: 'ok',
+    environment: process.env.NODE_ENV || 'development',
+    version: '1.0.0',
+    commit: commitSha ? commitSha.slice(0, 7) : 'local',
     message: 'WinBid API is running',
     timestamp: now,
     serverTime: now,

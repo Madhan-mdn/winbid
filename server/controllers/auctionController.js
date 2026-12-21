@@ -9,6 +9,7 @@ import {
 import { deleteImage, uploadImageBuffer } from '../services/cloudinaryService.js'
 import { emitAdminAuctionCreated, emitAdminAuctionEnded, emitAuctionEnded } from '../sockets/socket.js'
 import AppError from '../utils/AppError.js'
+import { normalizeAuctionStatusFilter } from '../utils/auctionStatus.js'
 
 const SORT_MAP = {
   ending_soon: [['endTime', 'ASC']],
@@ -97,7 +98,35 @@ export async function getCategoryStats(req, res) {
   })
 }
 
-const ALLOWED_STATUS_FILTERS = new Set(['upcoming', 'active', 'completed', 'cancelled'])
+const AUCTION_LIST_INCLUDES = [
+  {
+    model: AuctionImage,
+    as: 'images',
+    attributes: ['id', 'imageUrl', 'displayOrder', 'isPrimary'],
+    separate: true,
+    order: [['displayOrder', 'ASC']],
+  },
+  {
+    model: User,
+    as: 'seller',
+    attributes: ['id', 'fullName'],
+  },
+  {
+    model: User,
+    as: 'winner',
+    attributes: ['id', 'fullName'],
+  },
+]
+
+function formatAuctionRows(rows) {
+  return rows.map((auction) => {
+    const json = auction.toJSON()
+    if (Array.isArray(json.images)) {
+      json.images.sort((a, b) => a.displayOrder - b.displayOrder)
+    }
+    return json
+  })
+}
 
 export async function listAuctions(req, res) {
   const {
@@ -112,25 +141,39 @@ export async function listAuctions(req, res) {
 
   const where = {}
 
-  if (status && status !== 'all') {
-    if (!ALLOWED_STATUS_FILTERS.has(status)) {
-      throw new AppError('Invalid status filter.', 400)
-    }
-    where.status = status
-  } else {
-    where.status = { [Op.ne]: 'cancelled' }
-  }
+  const normalizedStatus = normalizeAuctionStatusFilter(status)
 
   if (category && category !== 'all') {
     where.category = category
   }
 
-  if (sellerId) {
-    const parsedSellerId = Number(sellerId)
+  let parsedSellerId = null
+  if (sellerId !== '' && sellerId !== undefined) {
+    parsedSellerId = Number(sellerId)
     if (!Number.isInteger(parsedSellerId) || parsedSellerId <= 0) {
       throw new AppError('Invalid sellerId filter.', 400)
     }
     where.sellerId = parsedSellerId
+  }
+
+  if (normalizedStatus === 'cancelled') {
+    if (!req.user) {
+      throw new AppError('Authentication required to view cancelled auctions.', 401)
+    }
+    if (req.user.role !== 'admin') {
+      if (parsedSellerId !== null && parsedSellerId !== req.user.id) {
+        throw new AppError(
+          'You are not authorized to view another seller\'s cancelled auctions.',
+          403
+        )
+      }
+      where.sellerId = req.user.id
+    }
+    where.status = 'cancelled'
+  } else if (normalizedStatus) {
+    where.status = normalizedStatus
+  } else {
+    where.status = { [Op.ne]: 'cancelled' }
   }
 
   const trimmedQuery = String(q).trim()
@@ -153,40 +196,105 @@ export async function listAuctions(req, res) {
     limit: limitNum,
     offset,
     distinct: true,
-    include: [
-      {
-        model: AuctionImage,
-        as: 'images',
-        attributes: ['id', 'imageUrl', 'displayOrder', 'isPrimary'],
-        separate: true,
-        order: [['displayOrder', 'ASC']],
-      },
-      {
-        model: User,
-        as: 'seller',
-        attributes: ['id', 'fullName'],
-      },
-      {
-        model: User,
-        as: 'winner',
-        attributes: ['id', 'fullName'],
-      },
-    ],
+    include: AUCTION_LIST_INCLUDES,
   })
 
-  // Ensure each auction's images are sorted by displayOrder
-  const auctions = rows.map((auction) => {
-    const json = auction.toJSON()
-    if (Array.isArray(json.images)) {
-      json.images.sort((a, b) => a.displayOrder - b.displayOrder)
-    }
-    return json
-  })
+  const auctions = formatAuctionRows(rows)
 
   res.status(200).json({
     success: true,
     data: {
       auctions,
+      serverTime: new Date().toISOString(),
+      pagination: {
+        total: count,
+        page: pageNum,
+        limit: limitNum,
+        totalPages: Math.ceil(count / limitNum),
+      },
+    },
+  })
+}
+
+export async function listMyAuctions(req, res) {
+  const {
+    q = '',
+    status = 'all',
+    sort = 'newest',
+    page = '1',
+    limit = '50',
+  } = req.query
+
+  const sellerId = req.user.id
+  const where = { sellerId }
+
+  const normalizedStatus = normalizeAuctionStatusFilter(status)
+  if (normalizedStatus) {
+    where.status = normalizedStatus
+  }
+
+  const trimmedQuery = String(q).trim()
+  if (trimmedQuery) {
+    where[Op.or] = [
+      { title: { [Op.like]: `%${trimmedQuery}%` } },
+      { description: { [Op.like]: `%${trimmedQuery}%` } },
+      { category: { [Op.like]: `%${trimmedQuery}%` } },
+    ]
+  }
+
+  const pageNum = Math.max(1, parseInt(page, 10) || 1)
+  const limitNum = Math.min(50, Math.max(1, parseInt(limit, 10) || 50))
+  const offset = (pageNum - 1) * limitNum
+  const order = SORT_MAP[sort] || SORT_MAP.newest
+
+  const [{ count, rows }, allSellerRows] = await Promise.all([
+    Auction.findAndCountAll({
+      where,
+      order,
+      limit: limitNum,
+      offset,
+      distinct: true,
+      include: AUCTION_LIST_INCLUDES,
+    }),
+    Auction.findAll({
+      where: { sellerId },
+      attributes: ['status', 'bidCount', 'currentHighestBid'],
+      raw: true,
+    }),
+  ])
+
+  const stats = allSellerRows.reduce(
+    (acc, row) => {
+      acc.totalListings += 1
+      acc.totalBids += Number(row.bidCount || 0)
+      if (row.status === 'active') acc.liveCount += 1
+      else if (row.status === 'upcoming') acc.upcomingCount += 1
+      else if (row.status === 'completed') {
+        acc.completedCount += 1
+        if (row.currentHighestBid !== null && row.currentHighestBid !== undefined) {
+          acc.completedSales += Number(row.currentHighestBid)
+        }
+      } else if (row.status === 'cancelled') {
+        acc.cancelledCount += 1
+      }
+      return acc
+    },
+    {
+      totalListings: 0,
+      liveCount: 0,
+      upcomingCount: 0,
+      completedCount: 0,
+      cancelledCount: 0,
+      totalBids: 0,
+      completedSales: 0,
+    }
+  )
+
+  res.status(200).json({
+    success: true,
+    data: {
+      auctions: formatAuctionRows(rows),
+      stats,
       serverTime: new Date().toISOString(),
       pagination: {
         total: count,

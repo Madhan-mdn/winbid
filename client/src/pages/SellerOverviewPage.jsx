@@ -6,7 +6,7 @@ import StatCard from '../components/StatCard'
 import StatusBadge from '../components/StatusBadge'
 import RollingCountdown from '../components/RollingCountdown'
 import { StaggerContainer, StaggerItem } from '../components/motion/MotionPrimitives'
-import { cancelAuction, fetchAuctions } from '../services/auctionService'
+import { cancelAuction, fetchMyAuctions } from '../services/auctionService'
 import { connectSocket } from '../services/socket'
 import { formatINR } from '../utils/formatCurrency'
 
@@ -18,10 +18,21 @@ const STATUS_TABS = [
   { value: 'cancelled', label: 'Cancelled' },
 ]
 
+const DEFAULT_STATS = {
+  totalListings: 0,
+  liveCount: 0,
+  upcomingCount: 0,
+  completedCount: 0,
+  cancelledCount: 0,
+  totalBids: 0,
+  completedSales: 0,
+}
+
 function SellerOverviewPage() {
   const user = useSelector((state) => state.auth.user)
   const token = useSelector((state) => state.auth.token)
   const [listings, setListings] = useState([])
+  const [stats, setStats] = useState(DEFAULT_STATS)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -34,32 +45,40 @@ function SellerOverviewPage() {
       try {
         if (!silent) setLoading(true)
         setError('')
-        const [activeRes, cancelledRes] = await Promise.all([
-          fetchAuctions({ sellerId: user.id, limit: 50 }),
-          fetchAuctions({ sellerId: user.id, status: 'cancelled', limit: 50 }),
-        ])
-        setListings([...activeRes.auctions, ...cancelledRes.auctions])
+        const res = await fetchMyAuctions({
+          status: statusFilter,
+          limit: 50,
+        })
+        setListings(res.auctions)
+        if (res.stats) {
+          setStats(res.stats)
+        }
       } catch (err) {
         setError(err.response?.data?.message || 'Unable to load your listings.')
       } finally {
         if (!silent) setLoading(false)
       }
     },
-    [user]
+    [user?.id, statusFilter]
   )
 
   useEffect(() => {
     if (!user?.id) return undefined
     let isCurrent = true
 
-    async function loadInitial() {
+    async function loadFiltered() {
       try {
-        const [activeRes, cancelledRes] = await Promise.all([
-          fetchAuctions({ sellerId: user.id, limit: 50 }),
-          fetchAuctions({ sellerId: user.id, status: 'cancelled', limit: 50 }),
-        ])
+        setLoading(true)
+        setError('')
+        const res = await fetchMyAuctions({
+          status: statusFilter,
+          limit: 50,
+        })
         if (!isCurrent) return
-        setListings([...activeRes.auctions, ...cancelledRes.auctions])
+        setListings(res.auctions)
+        if (res.stats) {
+          setStats(res.stats)
+        }
       } catch (err) {
         if (isCurrent) {
           setError(err.response?.data?.message || 'Unable to load your listings.')
@@ -69,11 +88,11 @@ function SellerOverviewPage() {
       }
     }
 
-    loadInitial()
+    loadFiltered()
     return () => {
       isCurrent = false
     }
-  }, [user])
+  }, [user?.id, statusFilter])
 
   useEffect(() => {
     if (!token) return undefined
@@ -95,11 +114,7 @@ function SellerOverviewPage() {
       setCancellingId(item.id)
       setError('')
       await cancelAuction(item.id)
-      setListings((prev) =>
-        prev.map((row) =>
-          row.id === item.id ? { ...row, status: 'cancelled', displayStatus: 'cancelled' } : row
-        )
-      )
+      await loadListings({ silent: true })
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to cancel auction.')
     } finally {
@@ -109,18 +124,9 @@ function SellerOverviewPage() {
 
   const filteredListings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return listings.filter((item) => {
-      if (statusFilter !== 'all' && item.status !== statusFilter) return false
-      if (q && !item.title.toLowerCase().includes(q)) return false
-      return true
-    })
-  }, [listings, statusFilter, searchQuery])
-
-  const liveCount = listings.filter((l) => l.status === 'active').length
-  const totalBids = listings.reduce((sum, l) => sum + l.bidCount, 0)
-  const completedSales = listings
-    .filter((l) => l.status === 'completed' && l.currentHighestBid !== null)
-    .reduce((sum, l) => sum + l.currentHighestBid, 0)
+    if (!q) return listings
+    return listings.filter((item) => item.title.toLowerCase().includes(q))
+  }, [listings, searchQuery])
 
   return (
     <div className="flex flex-col gap-8">
@@ -154,18 +160,18 @@ function SellerOverviewPage() {
 
       <StaggerContainer animateImmediately className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
         <StaggerItem>
-          <StatCard label="Live Auctions" value={liveCount} tone="primary" hint="Open for bids" />
+          <StatCard label="Live Auctions" value={stats.liveCount} tone="primary" hint="Open for bids" />
         </StaggerItem>
         <StaggerItem>
-          <StatCard label="Total Bids" value={totalBids} hint={`Across ${listings.length} listings`} />
+          <StatCard label="Total Bids" value={stats.totalBids} hint={`Across ${stats.totalListings} listings`} />
         </StaggerItem>
         <StaggerItem>
-          <StatCard label="Completed Sales" value={formatINR(completedSales)} hint="Winning bid total" />
+          <StatCard label="Completed Sales" value={formatINR(stats.completedSales)} hint="Winning bid total" />
         </StaggerItem>
         <StaggerItem>
           <StatCard
             label="Upcoming"
-            value={listings.filter((l) => l.status === 'upcoming').length}
+            value={stats.upcomingCount}
             hint="Scheduled to open"
           />
         </StaggerItem>
@@ -309,7 +315,9 @@ function SellerOverviewPage() {
         </div>
       ) : (
         <div className="bg-surface-container-low border border-outline-variant rounded-md p-gutter-xl text-center text-xs text-on-surface-variant">
-          No listings found. Create your first auction to get started!
+          {stats.totalListings === 0
+            ? 'No listings found. Create your first auction to get started!'
+            : 'No listings match the selected filter.'}
         </div>
       )}
     </div>

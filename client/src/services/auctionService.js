@@ -40,6 +40,17 @@ export async function fetchAuctions(params = {}) {
   }
 }
 
+export async function fetchMyAuctions(params = {}) {
+  const response = await api.get('/auctions/my', { params })
+  const { auctions, stats, pagination, serverTime } = response.data.data
+  syncServerClock(serverTime)
+  return {
+    auctions: auctions.map(normalizeAuction),
+    stats,
+    pagination,
+  }
+}
+
 export async function fetchAuctionById(id) {
   const response = await api.get(`/auctions/${id}`)
   const { auction, serverTime } = response.data.data

@@ -6,15 +6,17 @@ import {
   getCategoryStats,
   getRelatedAuctions,
   listAuctions,
+  listMyAuctions,
   updateAuction,
 } from '../controllers/auctionController.js'
-import { authenticate, authorizeRoles } from '../middleware/auth.js'
+import { authenticate, authorizeRoles, optionalAuthenticate } from '../middleware/auth.js'
 import upload from '../middleware/upload.js'
 
 const router = Router()
 
 router.get('/categories', getCategoryStats)
-router.get('/', listAuctions)
+router.get('/my', authenticate, authorizeRoles('seller', 'admin'), listMyAuctions)
+router.get('/', optionalAuthenticate, listAuctions)
 router.get('/:id/related', getRelatedAuctions)
 router.get('/:id', getAuctionById)
 

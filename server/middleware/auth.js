@@ -32,6 +32,27 @@ export async function authenticate(req, res, next) {
   return next()
 }
 
+export async function optionalAuthenticate(req, res, next) {
+  const authHeader = req.headers.authorization
+
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    req.user = null
+    return next()
+  }
+
+  const token = authHeader.split(' ')[1]
+
+  try {
+    const decoded = verifyToken(token)
+    const user = await User.findByPk(decoded.id)
+    req.user = user && user.isActive ? user : null
+  } catch {
+    req.user = null
+  }
+
+  return next()
+}
+
 export function authorizeRoles(...allowedRoles) {
   return (req, res, next) => {
     if (!req.user) {

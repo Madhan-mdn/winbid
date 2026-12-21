@@ -79,7 +79,7 @@ export async function getCategoryStats(req, res) {
   })
 }
 
-const ALLOWED_PUBLIC_STATUSES = new Set(['upcoming', 'active', 'completed'])
+const ALLOWED_STATUS_FILTERS = new Set(['upcoming', 'active', 'completed', 'cancelled'])
 
 export async function listAuctions(req, res) {
   const {
@@ -95,7 +95,7 @@ export async function listAuctions(req, res) {
   const where = {}
 
   if (status && status !== 'all') {
-    if (!ALLOWED_PUBLIC_STATUSES.has(status)) {
+    if (!ALLOWED_STATUS_FILTERS.has(status)) {
       throw new AppError('Invalid status filter.', 400)
     }
     where.status = status
